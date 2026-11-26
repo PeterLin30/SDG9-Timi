@@ -1,9 +1,11 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
 import '../widgets/auth_input.dart';
+import '../widgets/legal_sheet.dart';
 import 'login_page.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -27,10 +29,54 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   bool _agree = false;
+  bool _agreeError = false;
   bool _isLoading = false;
+
+  late final TapGestureRecognizer _termsTap;
+  late final TapGestureRecognizer _privacyTap;
+
+  @override
+  void initState() {
+    super.initState();
+    _termsTap = TapGestureRecognizer()
+      ..onTap = () => _openLegal(LegalDoc.terms);
+    _privacyTap = TapGestureRecognizer()
+      ..onTap = () => _openLegal(LegalDoc.privacy);
+  }
+
+  Future<void> _openLegal(LegalDoc doc) async {
+    FocusScope.of(context).unfocus();
+    final accepted = await showLegalSheet(context, doc);
+    if (!mounted) return;
+    if (accepted) {
+      setState(() {
+        _agree = true;
+        _agreeError = false;
+      });
+    }
+  }
+
+  // Validasi nomor telepon dengan pesan yang spesifik.
+  String? _phoneError(String? value) {
+    final raw = (value ?? '').trim();
+    if (raw.isEmpty) return 'Nomor telepon wajib diisi';
+    if (!RegExp(r'^[0-9+\s-]+$').hasMatch(raw)) {
+      return 'Nomor telepon hanya boleh berisi angka, bukan huruf atau simbol';
+    }
+    final text = raw.replaceAll(RegExp(r'[\s-]'), '');
+    if (!RegExp(r'^(\+62|62|0)8').hasMatch(text)) {
+      return 'Nomor harus diawali 08 atau +628';
+    }
+    if (!RegExp(r'^(\+62|62|0)8[0-9]{8,11}$').hasMatch(text)) {
+      return 'Panjang nomor tidak sesuai (contoh: 081234567890)';
+    }
+    return null;
+  }
 
   @override
   void dispose() {
+    _termsTap.dispose();
+    _privacyTap.dispose();
     _nameController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
@@ -42,7 +88,9 @@ class _RegisterPageState extends State<RegisterPage> {
   Future<void> _register() async {
     if (_isLoading) return;
     FocusScope.of(context).unfocus();
-    if (!_formKey.currentState!.validate()) return;
+    final formValid = _formKey.currentState!.validate();
+    if (!_agree) setState(() => _agreeError = true);
+    if (!formValid) return;
 
     if (!_agree) {
       NotificationService.instance
@@ -221,24 +269,35 @@ class _RegisterPageState extends State<RegisterPage> {
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      onChanged: (_) => setState(() {}),
                       inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s-]')),
+                        LengthLimitingTextInputFormatter(16),
                       ],
                       decoration: authInputDecoration(
                         label: 'Nomor telepon',
                         icon: Icons.phone_outlined,
+                        suffix: _phoneController.text.trim().isEmpty
+                            ? null
+                            : (_phoneError(_phoneController.text) == null
+                                ? const Icon(
+                                    Icons.check_circle_rounded,
+                                    color: Color(0xFF2E9E5B),
+                                  )
+                                : const Icon(
+                                    Icons.error_rounded,
+                                    color: Color(0xFFE5484D),
+                                  )),
+                      ).copyWith(
+                        helperText: 'Contoh: 081234567890 atau +6281234567890',
+                        errorMaxLines: 2,
+                        errorStyle: const TextStyle(
+                          color: Color(0xFFE5484D),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      validator: (value) {
-                        final text =
-                            (value ?? '').replaceAll(RegExp(r'[\s-]'), '');
-                        if (text.isEmpty) return 'Nomor telepon wajib diisi';
-                        final valid =
-                            RegExp(r'^(\+62|62|0)8[0-9]{8,11}$').hasMatch(text);
-                        if (!valid) {
-                          return 'Nomor tidak valid (contoh: 081234567890)';
-                        }
-                        return null;
-                      },
+                      validator: _phoneError,
                     ),
                     const SizedBox(height: 16),
 
@@ -363,25 +422,72 @@ class _RegisterPageState extends State<RegisterPage> {
                           child: Checkbox(
                             value: _agree,
                             activeColor: authPrimaryColor,
-                            onChanged: (v) =>
-                                setState(() => _agree = v ?? false),
+                            side: BorderSide(
+                              color: _agreeError
+                                  ? const Color(0xFFE5484D)
+                                  : const Color(0xFF9AA0A6),
+                              width: 1.6,
+                            ),
+                            onChanged: (v) => setState(() {
+                              _agree = v ?? false;
+                              if (_agree) _agreeError = false;
+                            }),
                           ),
                         ),
                         const SizedBox(width: 6),
                         Expanded(
-                          child: GestureDetector(
-                            onTap: () => setState(() => _agree = !_agree),
-                            child: const Padding(
-                              padding: EdgeInsets.only(top: 5),
-                              child: Text(
-                                'Saya menyetujui syarat & ketentuan serta kebijakan privasi MikroHub UMKM',
-                                style: TextStyle(fontSize: 13),
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 5),
+                            child: Text.rich(
+                              TextSpan(
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: authTextColor,
+                                  height: 1.4,
+                                ),
+                                children: [
+                                  const TextSpan(text: 'Saya menyetujui '),
+                                  TextSpan(
+                                    text: 'Syarat & Ketentuan',
+                                    recognizer: _termsTap,
+                                    style: const TextStyle(
+                                      color: authPrimaryColor,
+                                      fontWeight: FontWeight.w700,
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: authPrimaryColor,
+                                    ),
+                                  ),
+                                  const TextSpan(text: ' serta '),
+                                  TextSpan(
+                                    text: 'Kebijakan Privasi',
+                                    recognizer: _privacyTap,
+                                    style: const TextStyle(
+                                      color: authPrimaryColor,
+                                      fontWeight: FontWeight.w700,
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: authPrimaryColor,
+                                    ),
+                                  ),
+                                  const TextSpan(text: ' MikroHub UMKM'),
+                                ],
                               ),
                             ),
                           ),
                         ),
                       ],
                     ),
+                    if (_agreeError)
+                      const Padding(
+                        padding: EdgeInsets.only(left: 34, top: 6),
+                        child: Text(
+                          'Anda harus menyetujui syarat & ketentuan untuk mendaftar',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFFE5484D),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 20),
 
                     // Tombol daftar
