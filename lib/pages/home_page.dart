@@ -9,6 +9,7 @@ import 'promo_detail_page.dart';
 import 'aktivitas.dart';
 import 'mobile_services_page.dart';
 import 'category_services_page.dart';
+import '../services/order_service.dart';
 
 const Color primaryColor = Color(0xFF5CC8CC);
 const Color lightCyan = Color(0xFFC8F1F3);
@@ -47,6 +48,26 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    OrderStore.instance.requestedTab.addListener(_onTabRequested);
+  }
+
+  @override
+  void dispose() {
+    OrderStore.instance.requestedTab.removeListener(_onTabRequested);
+    super.dispose();
+  }
+
+  // Pindah tab jika ada permintaan (mis. setelah pesanan dibuat -> Aktivitas).
+  void _onTabRequested() {
+    final tab = OrderStore.instance.requestedTab.value;
+    if (tab == null) return;
+    OrderStore.instance.requestedTab.value = null;
+    if (mounted) setState(() => _selectedIndex = tab);
+  }
 
   final List<ServiceItem> _services = const [
     ServiceItem(

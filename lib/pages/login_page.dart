@@ -121,7 +121,10 @@ class _LoginPageState extends State<LoginPage>
       setState(() => _isLoading = false);
       NotificationService.instance.showLogin();
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const HomePage()),
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/home'),
+          builder: (_) => const HomePage(),
+        ),
       );
     } else {
       _failedAttempts++;

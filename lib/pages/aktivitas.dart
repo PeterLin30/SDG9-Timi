@@ -1,6 +1,9 @@
 
 import 'package:flutter/material.dart';
 
+import '../services/order_service.dart';
+import 'order_page.dart';
+
 const Color primaryColor = Color(0xFF5CC8CC);
 const Color darkColor = Color(0xFF202124);
 
@@ -95,9 +98,29 @@ class _ActivityPageState extends State<ActivityPage> {
     super.dispose();
   }
 
+  // Pesanan nyata (dari fitur Pesan Layanan) + data contoh
+  List<Activity> get allActivities {
+    final fromOrders = OrderStore.instance.orders.map(_activityFromOrder);
+    return [...fromOrders, ...activities];
+  }
+
+  Activity _activityFromOrder(ServiceOrder order) {
+    return Activity(
+      title: order.serviceName,
+      business: order.provider,
+      description: order.requirements,
+      category: order.activityCategory,
+      status: order.status,
+      createdAt: order.createdAt,
+      deadline: order.deadline,
+      icon: Icons.receipt_long_outlined,
+      orderId: order.id,
+    );
+  }
+
   // Memfilter dan mengurutkan aktivitas
   List<Activity> get filteredActivities {
-    List<Activity> result = activities.where((activity) {
+    List<Activity> result = allActivities.where((activity) {
       final search = searchController.text.toLowerCase();
 
       final matchesSearch =
@@ -348,6 +371,13 @@ class _ActivityPageState extends State<ActivityPage> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: OrderStore.instance,
+      builder: (context, _) => _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     final displayedActivities = filteredActivities;
 
     return Scaffold(
@@ -553,7 +583,7 @@ class _ActivityPageState extends State<ActivityPage> {
   Widget _buildActivityCard(Activity activity) {
     final statusColor = getStatusColor(activity.status);
 
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -689,6 +719,17 @@ class _ActivityPageState extends State<ActivityPage> {
         ],
       ),
     );
+
+    final orderId = activity.orderId;
+    if (orderId == null) return card;
+
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => OrderDetailPage(orderId: orderId)),
+      ),
+      child: card,
+    );
   }
 }
 
@@ -703,6 +744,9 @@ class Activity {
   final DateTime deadline;
   final IconData icon;
 
+  /// Terisi jika aktivitas berasal dari pesanan layanan.
+  final String? orderId;
+
   Activity({
     required this.title,
     required this.business,
@@ -712,5 +756,6 @@ class Activity {
     required this.createdAt,
     required this.deadline,
     required this.icon,
+    this.orderId,
   });
 }

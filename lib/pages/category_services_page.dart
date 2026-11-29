@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'order_page.dart';
+
 const Color _primary = Color(0xFF397E82);
 const Color _light = Color(0xFFE5F7F7);
 const Color _background = Color(0xFFF5F7FA);
@@ -292,7 +294,7 @@ class _CategoryServiceDetailPage extends StatelessWidget {
       bottomNavigationBar: SafeArea(child: Container(padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFEAEAEA))),), child: Row(children: [
         Expanded(child: OutlinedButton.icon(onPressed: () => _comingSoon(context, 'Chat penyedia'), icon: const Icon(Icons.chat_bubble_outline), label: const Text('Chat'), style: OutlinedButton.styleFrom(foregroundColor: _primary, side: const BorderSide(color: _primary), padding: const EdgeInsets.symmetric(vertical: 13)))),
         const SizedBox(width: 10),
-        Expanded(flex: 2, child: ElevatedButton(onPressed: () => _comingSoon(context, 'Pemesanan'), style: ElevatedButton.styleFrom(backgroundColor: _primary, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), child: const Text('Pesan Layanan'))),
+        Expanded(flex: 2, child: ElevatedButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderFormPage(serviceName: service.name, provider: service.provider, category: category, price: service.price, icon: service.icon))), style: ElevatedButton.styleFrom(backgroundColor: _primary, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13)), child: const Text('Pesan Layanan'))),
       ]))),
       body: ListView(padding: const EdgeInsets.only(bottom: 20), children: [
         Container(color: Colors.white, padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

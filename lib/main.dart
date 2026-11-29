@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'pages/splash_page.dart';
 import 'services/auth_service.dart';
 import 'services/notification_service.dart';
+import 'services/order_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AuthService.instance.init();
+  await OrderStore.instance.init();
   runApp(const MikroHubApp());
 }
 

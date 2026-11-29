@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'order_page.dart';
+
 const Color mobilePrimary = Color(0xFF397E82);
 const Color mobileLightCyan = Color(0xFFE5F7F7);
 const Color mobilePageBackground = Color(0xFFF5F7FA);
@@ -465,7 +467,18 @@ class MobileServiceDetailPage extends StatelessWidget {
               Expanded(
                 flex: 2,
                 child: ElevatedButton(
-                  onPressed: () => _showComingSoon(context, 'Pemesanan'),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => OrderFormPage(
+                        serviceName: service.name,
+                        provider: service.provider,
+                        category: 'Mobile',
+                        price: service.price,
+                        icon: service.icon,
+                      ),
+                    ),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: mobilePrimary,
                     foregroundColor: Colors.white,
