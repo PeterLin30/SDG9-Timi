@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'order_page.dart';
+import 'forum_page.dart';
 
 const Color _primary = Color(0xFF397E82);
 const Color _light = Color(0xFFE5F7F7);
@@ -317,7 +318,41 @@ class _CategoryServiceDetailPage extends StatelessWidget {
           _info('Kategori', category), _info('Jenis layanan', service.type), _info('Lokasi penyedia', service.location), _info('Jumlah terjual', '${service.sold} layanan'), _info('Ditambahkan', '${service.createdAt.day}/${service.createdAt.month}/${service.createdAt.year}'),
         ])),
         const SizedBox(height: 10),
-        _section('Ulasan pembeli', const Text('Bagian review akan ditambahkan pada tahap berikutnya.', style: TextStyle(color: Colors.black54, fontSize: 13))),
+        _section(
+          'Ulasan pembeli',
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Lihat pengalaman dan penilaian pengguna lain terhadap vendor di Forum Diskusi.',
+                style: TextStyle(color: Colors.black54, fontSize: 13, height: 1.5),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ForumPage(
+                          initialCategory: ForumCategory.review,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.rate_review_outlined),
+                  label: const Text('Lihat Review Vendor'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _primary,
+                    side: const BorderSide(color: _primary),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ]),
     );
   }

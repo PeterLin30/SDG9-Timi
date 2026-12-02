@@ -10,6 +10,7 @@ import 'aktivitas.dart';
 import 'mobile_services_page.dart';
 import 'category_services_page.dart';
 import '../services/order_service.dart';
+import 'main_menu.dart';
 
 const Color primaryColor = Color(0xFF5CC8CC);
 const Color lightCyan = Color(0xFFC8F1F3);
@@ -142,14 +143,6 @@ class _HomePageState extends State<HomePage> {
       Icons.lightbulb_outline_rounded,
     ),
   ];
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -665,9 +658,7 @@ class _HomePageState extends State<HomePage> {
                   shape: const CircleBorder(),
                   child: InkWell(
                     customBorder: const CircleBorder(),
-                    onTap: () {
-                      _showMessage('Menu utama MikroHub');
-                    },
+                    onTap: () => showMainMenu(context),
                     child: Container(
                       width: 54,
                       height: 54,
