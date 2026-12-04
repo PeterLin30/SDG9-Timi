@@ -9,6 +9,7 @@ import 'promo_detail_page.dart';
 import 'aktivitas.dart';
 import 'mobile_services_page.dart';
 import 'category_services_page.dart';
+import 'notification_page.dart';
 import '../services/order_service.dart';
 import 'main_menu.dart';
 
@@ -200,21 +201,32 @@ class _HomePageState extends State<HomePage> {
           children: [
             // ================= WELCOME =================
 
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Text(
-                  'Welcome,',
-                  style: TextStyle(fontSize: 19, color: textColor),
-                ),
-                Text(
-                  'Pengguna MikroHub',
-                  style: TextStyle(
-                    fontSize: 18,
-                    color: textColor,
-                    fontWeight: FontWeight.w500,
+                // Welcome
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Welcome,',
+                        style: TextStyle(fontSize: 19, color: textColor),
+                      ),
+                      Text(
+                        'Pengguna MikroHub',
+                        style: TextStyle(
+                          fontSize: 18,
+                          color: textColor,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+
+                // Notification Icon
+                const NotificationBell(),
               ],
             ),
 

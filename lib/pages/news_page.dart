@@ -13,32 +13,44 @@ class NewsPage extends StatelessWidget {
       'title': 'Tips Mengembangkan Bisnis UMKM di Era Digital',
       'date': '28 Oktober 2026',
       'description':
-          'Pelaku UMKM dapat memanfaatkan teknologi digital '
-          'untuk memperluas jangkauan pasar, mempermudah '
-          'komunikasi dengan pelanggan, dan meningkatkan '
-          'efisiensi operasional bisnis. Mulailah dengan '
-          'memilih platform yang sesuai dengan target pasar '
-          'dan kebutuhan usaha.',
+          'Perkembangan teknologi digital memberikan '
+          'kesempatan bagi pelaku UMKM untuk menjangkau lebih '
+          'banyak pelanggan. Pemanfaatan media sosial, pemasaran '
+          'digital, dan layanan online dapat membantu bisnis '
+          'meningkatkan visibilitasnya.\n\n'
+          'Pelaku usaha dapat memulai dengan menentukan target '
+          'pasar, membuat konten yang relevan, menjaga kualitas '
+          'produk, serta memberikan pelayanan yang baik kepada '
+          'pelanggan. Evaluasi secara berkala juga penting untuk '
+          'mengetahui strategi yang paling efektif.',
     },
     {
       'category': 'Teknologi',
       'title': 'Pentingnya Website untuk Bisnis Lokal',
       'date': '25 Oktober 2026',
       'description':
-          'Website dapat menjadi tempat bagi pelanggan untuk '
-          'mengenal produk, melihat informasi usaha, dan '
-          'menghubungi pemilik bisnis. Website yang informatif '
-          'dapat membantu meningkatkan kepercayaan pelanggan.',
+          'Website dapat menjadi pusat informasi resmi bagi '
+          'bisnis lokal. Melalui website, pelanggan dapat '
+          'mengenal produk, melihat informasi layanan, serta '
+          'menemukan cara menghubungi pemilik usaha.\n\n'
+          'Website yang informatif dan mudah digunakan dapat '
+          'membantu meningkatkan kepercayaan pelanggan. Pastikan '
+          'informasi produk, kontak, harga, dan jam operasional '
+          'diperbarui secara berkala.',
     },
     {
       'category': 'Branding',
       'title': 'Strategi Branding agar UMKM Lebih Dikenal',
       'date': '22 Oktober 2026',
       'description':
-          'Identitas merek yang konsisten membantu usaha '
-          'lebih mudah dikenali. Gunakan nama, warna, logo, '
-          'dan gaya komunikasi yang sesuai dengan karakter '
-          'bisnis serta kebutuhan pelanggan.',
+          'Branding membantu bisnis memiliki identitas yang '
+          'mudah dikenali oleh pelanggan. Identitas tersebut '
+          'dapat dibangun melalui nama merek, logo, warna, gaya '
+          'komunikasi, dan kualitas pelayanan yang konsisten.\n\n'
+          'UMKM sebaiknya memahami karakteristik target pasar '
+          'sebelum menentukan strategi branding. Gunakan identitas '
+          'yang konsisten pada kemasan, media sosial, dan materi '
+          'promosi agar pelanggan lebih mudah mengingat bisnis.',
     },
     {
       'category': 'Pemasaran',
