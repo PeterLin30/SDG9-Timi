@@ -47,6 +47,9 @@ class ServiceOrder {
   final DateTime createdAt;
   final String status;
 
+  /// Metode pembayaran yang dipilih, contoh: "BCA Virtual Account", "GoPay".
+  final String paymentMethod;
+
   const ServiceOrder({
     required this.id,
     required this.ownerEmail,
@@ -61,6 +64,7 @@ class ServiceOrder {
     required this.deadline,
     required this.createdAt,
     required this.status,
+    this.paymentMethod = '',
   });
 
   /// Kategori layanan -> kategori filter di halaman Aktivitas.
@@ -93,6 +97,7 @@ class ServiceOrder {
         deadline: deadline,
         createdAt: createdAt,
         status: status ?? this.status,
+        paymentMethod: paymentMethod,
       );
 
   Map<String, dynamic> toJson() => {
@@ -109,6 +114,7 @@ class ServiceOrder {
         'deadline': deadline.toIso8601String(),
         'createdAt': createdAt.toIso8601String(),
         'status': status,
+        'paymentMethod': paymentMethod,
       };
 
   factory ServiceOrder.fromJson(Map<String, dynamic> json) => ServiceOrder(
@@ -127,6 +133,7 @@ class ServiceOrder {
         createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
             DateTime.now(),
         status: json['status'] as String? ?? statusMenunggu,
+        paymentMethod: json['paymentMethod'] as String? ?? '',
       );
 }
 
@@ -185,6 +192,7 @@ class OrderStore extends ChangeNotifier {
     required String requirements,
     required String notes,
     required DateTime deadline,
+    String paymentMethod = '',
   }) async {
     await Future.delayed(const Duration(seconds: 1)); // simulasi jaringan
 
@@ -203,6 +211,7 @@ class OrderStore extends ChangeNotifier {
       deadline: deadline,
       createdAt: now,
       status: statusMenunggu,
+      paymentMethod: paymentMethod,
     );
 
     _all.add(order);

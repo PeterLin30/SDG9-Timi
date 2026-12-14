@@ -1,13 +1,7 @@
 import 'package:flutter/material.dart';
-import 'pages/splash_page.dart';
-import 'services/auth_service.dart';
-import 'services/notification_service.dart';
-import 'services/order_service.dart';
+import 'pages/home_page.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await AuthService.instance.init();
-  await OrderStore.instance.init();
+void main() {
   runApp(const MikroHubApp());
 }
 
@@ -19,7 +13,6 @@ class MikroHubApp extends StatelessWidget {
     return MaterialApp(
       title: 'MikroHub UMKM',
       debugShowCheckedModeBanner: false,
-      scaffoldMessengerKey: NotificationService.messengerKey,
       theme: ThemeData(
         useMaterial3: true,
         scaffoldBackgroundColor: Colors.white,
@@ -34,8 +27,7 @@ class MikroHubApp extends StatelessWidget {
           elevation: 0,
         ),
       ),
-      // Halaman pertama: splash, lalu otomatis ke pilihan daftar/masuk
-      home: const SplashPage(),
+      home: const HomePage(),
     );
   }
 }

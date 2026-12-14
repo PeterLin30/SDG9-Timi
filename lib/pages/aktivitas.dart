@@ -232,7 +232,7 @@ class _ActivityPageState extends State<ActivityPage> {
                     const SizedBox(height: 10),
 
                     DropdownButtonFormField<String>(
-                      value: tempSort,
+                      initialValue: tempSort,
                       isExpanded: true,
                       decoration: InputDecoration(
                         border: OutlineInputBorder(
@@ -276,7 +276,7 @@ class _ActivityPageState extends State<ActivityPage> {
                     const SizedBox(height: 10),
 
                     DropdownButtonFormField<String>(
-                      value: tempCategory,
+                      initialValue: tempCategory,
                       isExpanded: true,
                       decoration: InputDecoration(
                         border: OutlineInputBorder(

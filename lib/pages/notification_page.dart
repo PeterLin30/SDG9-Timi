@@ -487,7 +487,7 @@ class NotificationPage extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: item.iconColor.withOpacity(0.12),
+                  color: item.iconColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(item.icon, color: item.iconColor, size: 22),
@@ -596,7 +596,7 @@ class NotificationPage extends StatelessWidget {
               width: 105,
               height: 105,
               decoration: BoxDecoration(
-                color: notificationLight.withOpacity(0.6),
+                color: notificationLight.withValues(alpha: 0.6),
                 shape: BoxShape.circle,
               ),
               child: const Icon(

@@ -867,7 +867,7 @@ class ForumStarRow extends StatelessWidget {
   final int rating;
   final double size;
 
-  const ForumStarRow({required this.rating, this.size = 16});
+  const ForumStarRow({super.key, required this.rating, this.size = 16});
 
   @override
   Widget build(BuildContext context) {

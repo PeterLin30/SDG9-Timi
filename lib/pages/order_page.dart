@@ -68,7 +68,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
   final _deadlineController = TextEditingController();
 
   DateTime? _deadline;
-  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -111,23 +110,30 @@ class _OrderFormPageState extends State<OrderFormPage> {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isSubmitting = true);
-    final order = await OrderStore.instance.create(
-      serviceName: widget.serviceName,
-      provider: widget.provider,
-      category: widget.category,
-      price: widget.price,
-      businessName: _businessController.text,
-      phone: _phoneController.text,
-      requirements: _requirementsController.text,
-      notes: _notesController.text,
-      deadline: _deadline!,
+    // Lanjut ke pemilihan metode pembayaran. Pesanan baru dibuat setelah
+    // pembayaran dikonfirmasi; halaman pembayaran mengembalikan id pesanan.
+    final orderId = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => OrderPaymentPage(
+          serviceName: widget.serviceName,
+          provider: widget.provider,
+          category: widget.category,
+          price: widget.price,
+          icon: widget.icon,
+          businessName: _businessController.text,
+          phone: _phoneController.text,
+          requirements: _requirementsController.text,
+          notes: _notesController.text,
+          deadline: _deadline!,
+        ),
+      ),
     );
-    if (!mounted) return;
+    if (!mounted || orderId == null) return;
 
-    NotificationService.instance.showSuccess('Pesanan berhasil dikirim');
+    // Ganti form dengan halaman berhasil, sehingga tombol kembali
+    // langsung menuju daftar layanan.
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => OrderSuccessPage(orderId: order.id)),
+      MaterialPageRoute(builder: (_) => OrderSuccessPage(orderId: orderId)),
     );
   }
 
@@ -195,7 +201,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
               Expanded(
                 flex: 2,
                 child: ElevatedButton(
-                  onPressed: _isSubmitting ? null : _submit,
+                  onPressed: _submit,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _primary,
                     foregroundColor: Colors.white,
@@ -204,16 +210,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text('Kirim Pesanan'),
+                  child: const Text('Lanjut ke Pembayaran'),
                 ),
               ),
             ],
@@ -432,6 +429,345 @@ class _OrderFormPageState extends State<OrderFormPage> {
 }
 
 // =====================================================
+// METODE PEMBAYARAN
+// =====================================================
+
+class _PaymentMethod {
+  final String name;
+  final String note;
+  final IconData icon;
+
+  const _PaymentMethod(this.name, this.note, this.icon);
+}
+
+class _PaymentGroup {
+  final String title;
+  final List<_PaymentMethod> methods;
+
+  const _PaymentGroup(this.title, this.methods);
+}
+
+const List<_PaymentGroup> _paymentGroups = [
+  _PaymentGroup('Virtual Account', [
+    _PaymentMethod(
+      'BCA Virtual Account',
+      'Dicek otomatis',
+      Icons.account_balance_rounded,
+    ),
+    _PaymentMethod(
+      'Mandiri Virtual Account',
+      'Dicek otomatis',
+      Icons.account_balance_rounded,
+    ),
+    _PaymentMethod(
+      'BNI Virtual Account',
+      'Dicek otomatis',
+      Icons.account_balance_rounded,
+    ),
+  ]),
+  _PaymentGroup('E-Wallet', [
+    _PaymentMethod('GoPay', 'Bayar lewat aplikasi', Icons.account_balance_wallet_rounded),
+    _PaymentMethod('OVO', 'Bayar lewat aplikasi', Icons.account_balance_wallet_rounded),
+    _PaymentMethod('DANA', 'Bayar lewat aplikasi', Icons.account_balance_wallet_rounded),
+  ]),
+  _PaymentGroup('Lainnya', [
+    _PaymentMethod('QRIS', 'Scan dengan e-wallet / m-banking', Icons.qr_code_2_rounded),
+  ]),
+];
+
+class OrderPaymentPage extends StatefulWidget {
+  final String serviceName;
+  final String provider;
+  final String category;
+  final int price;
+  final IconData icon;
+  final String businessName;
+  final String phone;
+  final String requirements;
+  final String notes;
+  final DateTime deadline;
+
+  const OrderPaymentPage({
+    super.key,
+    required this.serviceName,
+    required this.provider,
+    required this.category,
+    required this.price,
+    required this.icon,
+    required this.businessName,
+    required this.phone,
+    required this.requirements,
+    required this.notes,
+    required this.deadline,
+  });
+
+  @override
+  State<OrderPaymentPage> createState() => _OrderPaymentPageState();
+}
+
+class _OrderPaymentPageState extends State<OrderPaymentPage> {
+  String? _selected;
+  bool _isPaying = false;
+
+  Future<void> _pay() async {
+    final method = _selected;
+    if (method == null || _isPaying) return;
+
+    setState(() => _isPaying = true);
+    final order = await OrderStore.instance.create(
+      serviceName: widget.serviceName,
+      provider: widget.provider,
+      category: widget.category,
+      price: widget.price,
+      businessName: widget.businessName,
+      phone: widget.phone,
+      requirements: widget.requirements,
+      notes: widget.notes,
+      deadline: widget.deadline,
+      paymentMethod: method,
+    );
+    if (!mounted) return;
+
+    NotificationService.instance.showSuccess('Pembayaran berhasil');
+    // Kirim id pesanan ke form, yang akan membuka halaman berhasil.
+    Navigator.of(context).pop(order.id);
+  }
+
+  Widget _methodTile(_PaymentMethod m) {
+    final selected = _selected == m.name;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: _isPaying ? null : () => setState(() => _selected = m.name),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: selected ? _light : const Color(0xFFF7F8FA),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? _primary : Colors.transparent,
+              width: 1.5,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(m.icon, color: _primary, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      m.name,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      m.note,
+                      style: const TextStyle(fontSize: 11, color: Colors.black54),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                selected
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                color: selected ? _primary : Colors.black26,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _summaryRow(String label, String value, {bool bold = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              color: bold ? _dark : Colors.black54,
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: bold ? 15 : 13,
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              color: bold ? _primary : _dark,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_isPaying, // jangan keluar saat pembayaran diproses
+      child: Scaffold(
+        backgroundColor: _background,
+        appBar: AppBar(title: const Text('Pembayaran')),
+        bottomNavigationBar: SafeArea(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: Color(0xFFEAEAEA))),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Total bayar',
+                        style: TextStyle(fontSize: 11, color: Colors.black54),
+                      ),
+                      Text(
+                        formatRupiah(widget.price),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: _primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton(
+                    onPressed: (_selected == null || _isPaying) ? null : _pay,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _primary,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: const Color(0xFFB9D3D4),
+                      disabledForegroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: _isPaying
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Bayar Sekarang'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            // Ringkasan pesanan
+            _card(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: _light,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(widget.icon, color: _primary, size: 24),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.serviceName,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              widget.provider,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 24),
+                  _summaryRow('Pemesan', widget.businessName.trim()),
+                  _summaryRow('Tenggat', formatTanggal(widget.deadline)),
+                  _summaryRow('Total', formatRupiah(widget.price), bold: true),
+                ],
+              ),
+            ),
+
+            // Pilihan metode pembayaran
+            for (final group in _paymentGroups)
+              _card(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      group.title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    for (final m in group.methods) _methodTile(m),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// =====================================================
 // HALAMAN PESANAN BERHASIL
 // =====================================================
 
@@ -467,12 +803,12 @@ class OrderSuccessPage extends StatelessWidget {
               ),
               const SizedBox(height: 22),
               const Text(
-                'Pesanan Terkirim',
+                'Pembayaran Berhasil',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
               const Text(
-                'Pesanan Anda menunggu konfirmasi dari penyedia layanan.',
+                'Pembayaran diterima. Pesanan Anda menunggu konfirmasi dari penyedia layanan.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.black54, height: 1.5),
               ),
@@ -491,7 +827,9 @@ class OrderSuccessPage extends StatelessWidget {
                       _row('Layanan', order.serviceName),
                       _row('Penyedia', order.provider),
                       _row('Tenggat', formatTanggal(order.deadline)),
-                      _row('Total', formatRupiah(order.price)),
+                      if (order.paymentMethod.isNotEmpty)
+                        _row('Metode bayar', order.paymentMethod),
+                      _row('Total dibayar', formatRupiah(order.price)),
                       _row('Status', order.status),
                     ],
                   ),
@@ -717,6 +1055,8 @@ class OrderDetailPage extends StatelessWidget {
                     _info('Dipesan pada', formatTanggal(order.createdAt)),
                     _info('Tenggat', formatTanggal(order.deadline)),
                     _info('Total biaya', formatRupiah(order.price)),
+                    if (order.paymentMethod.isNotEmpty)
+                      _info('Metode pembayaran', order.paymentMethod),
                   ],
                 ),
               ),

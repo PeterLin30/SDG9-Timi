@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'responsive.dart';
 
 const Color _primary = Color(0xFF5CC8CC);
 const Color _lightCyan = Color(0xFFC8F1F3);
@@ -13,44 +14,32 @@ class NewsPage extends StatelessWidget {
       'title': 'Tips Mengembangkan Bisnis UMKM di Era Digital',
       'date': '28 Oktober 2026',
       'description':
-          'Perkembangan teknologi digital memberikan '
-          'kesempatan bagi pelaku UMKM untuk menjangkau lebih '
-          'banyak pelanggan. Pemanfaatan media sosial, pemasaran '
-          'digital, dan layanan online dapat membantu bisnis '
-          'meningkatkan visibilitasnya.\n\n'
-          'Pelaku usaha dapat memulai dengan menentukan target '
-          'pasar, membuat konten yang relevan, menjaga kualitas '
-          'produk, serta memberikan pelayanan yang baik kepada '
-          'pelanggan. Evaluasi secara berkala juga penting untuk '
-          'mengetahui strategi yang paling efektif.',
+          'Pelaku UMKM dapat memanfaatkan teknologi digital '
+          'untuk memperluas jangkauan pasar, mempermudah '
+          'komunikasi dengan pelanggan, dan meningkatkan '
+          'efisiensi operasional bisnis. Mulailah dengan '
+          'memilih platform yang sesuai dengan target pasar '
+          'dan kebutuhan usaha.',
     },
     {
       'category': 'Teknologi',
       'title': 'Pentingnya Website untuk Bisnis Lokal',
       'date': '25 Oktober 2026',
       'description':
-          'Website dapat menjadi pusat informasi resmi bagi '
-          'bisnis lokal. Melalui website, pelanggan dapat '
-          'mengenal produk, melihat informasi layanan, serta '
-          'menemukan cara menghubungi pemilik usaha.\n\n'
-          'Website yang informatif dan mudah digunakan dapat '
-          'membantu meningkatkan kepercayaan pelanggan. Pastikan '
-          'informasi produk, kontak, harga, dan jam operasional '
-          'diperbarui secara berkala.',
+          'Website dapat menjadi tempat bagi pelanggan untuk '
+          'mengenal produk, melihat informasi usaha, dan '
+          'menghubungi pemilik bisnis. Website yang informatif '
+          'dapat membantu meningkatkan kepercayaan pelanggan.',
     },
     {
       'category': 'Branding',
       'title': 'Strategi Branding agar UMKM Lebih Dikenal',
       'date': '22 Oktober 2026',
       'description':
-          'Branding membantu bisnis memiliki identitas yang '
-          'mudah dikenali oleh pelanggan. Identitas tersebut '
-          'dapat dibangun melalui nama merek, logo, warna, gaya '
-          'komunikasi, dan kualitas pelayanan yang konsisten.\n\n'
-          'UMKM sebaiknya memahami karakteristik target pasar '
-          'sebelum menentukan strategi branding. Gunakan identitas '
-          'yang konsisten pada kemasan, media sosial, dan materi '
-          'promosi agar pelanggan lebih mudah mengingat bisnis.',
+          'Identitas merek yang konsisten membantu usaha '
+          'lebih mudah dikenali. Gunakan nama, warna, logo, '
+          'dan gaya komunikasi yang sesuai dengan karakter '
+          'bisnis serta kebutuhan pelanggan.',
     },
     {
       'category': 'Pemasaran',
@@ -90,8 +79,13 @@ class NewsPage extends StatelessWidget {
         backgroundColor: _primary,
         foregroundColor: Colors.white,
       ),
-      body: ListView.builder(
+      body: ResponsiveBody(
+        maxWidth: 1000,
+        child: ResponsiveCardList(
         padding: const EdgeInsets.all(16),
+        spacing: 14,
+        minTileWidth: 380,
+        maxColumns: 2,
         itemCount: _news.length,
         itemBuilder: (context, index) {
           final news = _news[index];
@@ -99,7 +93,7 @@ class NewsPage extends StatelessWidget {
           return Card(
             color: Colors.white,
             elevation: 1,
-            margin: const EdgeInsets.only(bottom: 14),
+            margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -191,6 +185,7 @@ class NewsPage extends StatelessWidget {
           );
         },
       ),
+      ),
     );
   }
 
@@ -226,12 +221,16 @@ class NewsDetailPage extends StatelessWidget {
         backgroundColor: _primary,
         foregroundColor: Colors.white,
       ),
-      body: SingleChildScrollView(
+      body: ResponsiveBody(
+        maxWidth: 960,
+        child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
+        // HP portrait: gambar di atas. Landscape/tablet: gambar di kiri.
+        child: AdaptiveSplit(
+          gap: 20,
+          primaryFlex: 2,
+          secondaryFlex: 3,
+          primary: Container(
               width: double.infinity,
               height: 180,
               decoration: BoxDecoration(
@@ -244,7 +243,9 @@ class NewsDetailPage extends StatelessWidget {
                 color: _darkTeal,
               ),
             ),
-            const SizedBox(height: 20),
+          secondary: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
@@ -297,6 +298,8 @@ class NewsDetailPage extends StatelessWidget {
             ),
           ],
         ),
+        ),
+      ),
       ),
     );
   }

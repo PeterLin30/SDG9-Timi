@@ -323,7 +323,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
                     // Daftar sebagai
                     DropdownButtonFormField<String>(
-                      value: _role,
+                      initialValue: _role,
                       isExpanded: true,
                       decoration: authInputDecoration(
                         label: 'Daftar sebagai',
