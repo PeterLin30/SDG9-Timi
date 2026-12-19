@@ -5,20 +5,43 @@ import 'home_page.dart' show primaryColor, lightCyan, textColor;
 
 const Color _tealDark = Color(0xFF397E82);
 const Color _pageBg = Color(0xFFF5F7FA);
+const Color _muted = Color(0xFF5F6368);
+const Color _neutralChip = Color(0xFFF1F3F4);
 
 // =====================================================
 // MODEL
 // =====================================================
 
 enum ForumCategory {
-  pengalaman('Pengalaman', Icons.lightbulb_outline_rounded),
-  review('Review Vendor', Icons.star_outline_rounded),
-  kolaborasi('Kolaborasi', Icons.handshake_outlined);
+  pengalaman(
+    'Pengalaman',
+    Icons.lightbulb_outline_rounded,
+    Color(0xFF2E7378),
+    Color(0xFFD9F2F3),
+    'Bagikan cerita, tips, atau tanya jawab seputar usaha',
+  ),
+  review(
+    'Review Vendor',
+    Icons.star_outline_rounded,
+    Color(0xFF9A5B00),
+    Color(0xFFFFEFD0),
+    'Nilai vendor atau jasa yang pernah Anda pakai',
+  ),
+  kolaborasi(
+    'Kolaborasi',
+    Icons.handshake_outlined,
+    Color(0xFF5B4BB7),
+    Color(0xFFEAE6FA),
+    'Cari mitra atau peluang kerja sama bisnis lokal',
+  );
 
   final String label;
   final IconData icon;
+  final Color fg;
+  final Color bg;
+  final String hint;
 
-  const ForumCategory(this.label, this.icon);
+  const ForumCategory(this.label, this.icon, this.fg, this.bg, this.hint);
 }
 
 class ForumComment {
@@ -26,18 +49,22 @@ class ForumComment {
   final String text;
   final DateTime createdAt;
 
+  /// true jika ditulis oleh pengguna yang sedang login.
+  final bool isMine;
+
   ForumComment({
     required this.author,
     required this.text,
     required this.createdAt,
+    this.isMine = false,
   });
 }
 
 class ForumPost {
   final String id;
-  String title;
-  String body;
-  ForumCategory category;
+  final String title;
+  final String body;
+  final ForumCategory category;
   final String author;
   final DateTime createdAt;
 
@@ -46,14 +73,12 @@ class ForumPost {
   final bool isMine;
 
   // Khusus kategori Review Vendor
-  String? vendorName;
-  int? rating;
+  final String? vendorName;
+  final int? rating;
 
   // Khusus kategori Kolaborasi
-  String? city;
+  final String? city;
 
-  bool isEdited;
-  DateTime? editedAt;
   int likes;
   bool liked;
   final List<ForumComment> comments;
@@ -69,8 +94,6 @@ class ForumPost {
     this.vendorName,
     this.rating,
     this.city,
-    this.isEdited = false,
-    this.editedAt,
     this.likes = 0,
     this.liked = false,
     List<ForumComment>? comments,
@@ -85,37 +108,19 @@ class ForumStore extends ChangeNotifier {
   ForumStore._();
   static final ForumStore instance = ForumStore._();
 
-  static String get currentUser =>
-      AuthService.instance.currentUser?.name ?? 'Pengguna MikroHub';
+  static String get currentUser {
+    final name = AuthService.instance.currentUser?.name.trim();
+    return (name == null || name.isEmpty) ? 'Pengguna MikroHub' : name;
+  }
 
   final List<ForumPost> _posts = _seed();
 
   List<ForumPost> get posts => List.unmodifiable(_posts);
 
+  List<ForumPost> get myPosts => _posts.where((p) => p.isMine).toList();
+
   void addPost(ForumPost post) {
     _posts.insert(0, post);
-    notifyListeners();
-  }
-
-  /// Memperbarui post milik pengguna dan menandainya sebagai telah diedit.
-  void updatePost({
-    required ForumPost post,
-    required String title,
-    required String body,
-    required ForumCategory category,
-    String? vendorName,
-    int? rating,
-    String? city,
-  }) {
-    if (!post.isMine) return;
-    post.title = title;
-    post.body = body;
-    post.category = category;
-    post.vendorName = vendorName;
-    post.rating = rating;
-    post.city = city;
-    post.isEdited = true;
-    post.editedAt = DateTime.now();
     notifyListeners();
   }
 
@@ -126,7 +131,32 @@ class ForumStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---------- Ulasan vendor (dipakai halaman detail vendor) ----------
+  void toggleLike(ForumPost post) {
+    post.liked = !post.liked;
+    post.likes += post.liked ? 1 : -1;
+    notifyListeners();
+  }
+
+  void addComment(ForumPost post, String text) {
+    post.comments.add(
+      ForumComment(
+        author: currentUser,
+        text: text,
+        createdAt: DateTime.now(),
+        isMine: true,
+      ),
+    );
+    notifyListeners();
+  }
+
+  /// Hanya pemilik komentar yang bisa menghapus.
+  void deleteComment(ForumPost post, ForumComment comment) {
+    if (!comment.isMine) return;
+    post.comments.remove(comment);
+    notifyListeners();
+  }
+
+  // ---------- Vendor / toko ----------
 
   final Set<String> _registeredVendors = {};
 
@@ -174,26 +204,31 @@ class ForumStore extends ChangeNotifier {
     return total / reviews.length;
   }
 
-  void toggleLike(ForumPost post) {
-    post.liked = !post.liked;
-    post.likes += post.liked ? 1 : -1;
-    notifyListeners();
-  }
-
-  void addComment(ForumPost post, String text) {
-    post.comments.add(
-      ForumComment(
-        author: currentUser,
-        text: text,
-        createdAt: DateTime.now(),
-      ),
-    );
-    notifyListeners();
-  }
-
   static List<ForumPost> _seed() {
     final now = DateTime.now();
     return [
+      ForumPost(
+        id: 'p5',
+        title: 'Bagaimana cara menentukan harga jual produk UMKM?',
+        body:
+            'Saya baru mulai jualan kue kering. Biaya bahan dan kemasan sudah '
+            'dihitung, tapi bingung menentukan margin yang wajar supaya tetap '
+            'bersaing. Ada yang punya rumus sederhana?',
+        category: ForumCategory.pengalaman,
+        author: currentUser,
+        createdAt: now.subtract(const Duration(minutes: 40)),
+        isMine: true,
+        likes: 2,
+        comments: [
+          ForumComment(
+            author: 'Joko Kopi',
+            text:
+                'Coba hitung HPP dulu, lalu tambah margin 30-50% sesuai '
+                'kompetitor di sekitarmu.',
+            createdAt: now.subtract(const Duration(minutes: 20)),
+          ),
+        ],
+      ),
       ForumPost(
         id: 'p1',
         title: 'Cari partner percetakan kemasan di Medan',
@@ -210,13 +245,18 @@ class ForumStore extends ChangeNotifier {
           ForumComment(
             author: 'Budi Print',
             text: 'Kami bisa cetak mulai 300 pcs kak, silakan chat ya.',
+            createdAt: now.subtract(const Duration(hours: 1, minutes: 30)),
+          ),
+          ForumComment(
+            author: 'Rina Snack',
+            text: 'Terima kasih kak, saya hubungi lewat chat sekarang.',
             createdAt: now.subtract(const Duration(hours: 1)),
           ),
         ],
       ),
       ForumPost(
         id: 'p2',
-        title: 'Pengalaman bikin website toko lewat MikroHub',
+        title: 'Website company profile selesai 2 minggu, hasilnya memuaskan',
         body:
             'Awalnya ragu karena belum paham teknis. Ternyata prosesnya '
             'dipandu dari awal, revisi cepat, dan hasilnya sesuai brand. '
@@ -224,7 +264,7 @@ class ForumStore extends ChangeNotifier {
         category: ForumCategory.review,
         author: 'Dewi Batik',
         createdAt: now.subtract(const Duration(hours: 6)),
-        vendorName: 'Tim Web MikroHub',
+        vendorName: 'WebKita Studio',
         rating: 5,
         likes: 21,
         comments: [
@@ -254,7 +294,7 @@ class ForumStore extends ChangeNotifier {
       ),
       ForumPost(
         id: 'p4',
-        title: 'Review jasa desain logo: hasil kurang sesuai brief',
+        title: 'Desain logo cepat, tapi revisi hanya sekali',
         body:
             'Prosesnya cepat tapi revisi dibatasi sekali saja, jadi hasil '
             'akhir kurang cocok. Pastikan brief detail dan tanyakan jumlah '
@@ -262,7 +302,7 @@ class ForumStore extends ChangeNotifier {
         category: ForumCategory.review,
         author: 'Sari Cookies',
         createdAt: now.subtract(const Duration(days: 2)),
-        vendorName: 'Desain Kilat Studio',
+        vendorName: 'RuangDesain Digital',
         rating: 3,
         likes: 5,
       ),
@@ -280,6 +320,274 @@ String forumTimeAgo(DateTime time) {
 }
 
 // =====================================================
+// KOMPONEN KECIL (dipakai ulang di semua halaman)
+// =====================================================
+
+/// Label kecil berbentuk pil: kategori, vendor, kota, "Anda", "Penulis".
+class _Pill extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final Color fg;
+  final Color bg;
+
+  const _Pill({
+    required this.label,
+    required this.fg,
+    required this.bg,
+    this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 240),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 12, color: fg),
+              const SizedBox(width: 4),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: fg,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _YouBadge extends StatelessWidget {
+  const _YouBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return const _Pill(label: 'Anda', fg: Colors.white, bg: _tealDark);
+  }
+}
+
+class _AuthorBadge extends StatelessWidget {
+  const _AuthorBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return const _Pill(label: 'Penulis', fg: _tealDark, bg: lightCyan);
+  }
+}
+
+class ForumStarRow extends StatelessWidget {
+  final int rating;
+  final double size;
+
+  const ForumStarRow({super.key, required this.rating, this.size = 16});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(5, (i) {
+        return Icon(
+          i < rating ? Icons.star_rounded : Icons.star_outline_rounded,
+          size: size,
+          color: i < rating ? const Color(0xFFFFB300) : Colors.grey.shade400,
+        );
+      }),
+    );
+  }
+}
+
+/// Baris "siapa": avatar + nama + (badge Anda) + waktu.
+class _AuthorHeader extends StatelessWidget {
+  final String author;
+  final DateTime time;
+  final bool isMine;
+  final Widget? trailing;
+
+  const _AuthorHeader({
+    required this.author,
+    required this.time,
+    required this.isMine,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 17,
+          backgroundColor: isMine ? _tealDark : lightCyan,
+          child: Text(
+            author.isNotEmpty ? author[0].toUpperCase() : '?',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: isMine ? Colors.white : _tealDark,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      author,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: textColor,
+                      ),
+                    ),
+                  ),
+                  if (isMine) ...[const SizedBox(width: 6), const _YouBadge()],
+                ],
+              ),
+              const SizedBox(height: 1),
+              Text(
+                forumTimeAgo(time),
+                style: const TextStyle(fontSize: 11, color: Colors.grey),
+              ),
+            ],
+          ),
+        ),
+        if (trailing != null) trailing!,
+      ],
+    );
+  }
+}
+
+/// Baris "tentang apa": kategori + vendor + rating, atau kota.
+class _ContextChips extends StatelessWidget {
+  final ForumPost post;
+
+  const _ContextChips({required this.post});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = post.category;
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _Pill(label: c.label, icon: c.icon, fg: c.fg, bg: c.bg),
+        if (c == ForumCategory.review && post.vendorName != null)
+          _Pill(
+            label: post.vendorName!,
+            icon: Icons.storefront_rounded,
+            fg: _muted,
+            bg: _neutralChip,
+          ),
+        if (c == ForumCategory.review && post.rating != null)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ForumStarRow(rating: post.rating!, size: 14),
+              const SizedBox(width: 4),
+              Text(
+                '${post.rating}/5',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: _muted,
+                ),
+              ),
+            ],
+          ),
+        if (c == ForumCategory.kolaborasi && post.city != null)
+          _Pill(
+            label: post.city!,
+            icon: Icons.location_on_outlined,
+            fg: _muted,
+            bg: _neutralChip,
+          ),
+      ],
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 54, color: const Color(0xFF9EA1A3)),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: textColor,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: onAction,
+                style: FilledButton.styleFrom(
+                  backgroundColor: primaryColor,
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(actionLabel!),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// =====================================================
 // HALAMAN DAFTAR FORUM
 // =====================================================
 
@@ -287,59 +595,68 @@ class ForumPage extends StatefulWidget {
   /// Jika diisi, forum hanya menampilkan diskusi tentang vendor/toko ini.
   final String? vendorName;
 
-  /// Menentukan kategori yang langsung dipilih saat forum dibuka.
-  final ForumCategory? initialCategory;
-
-  const ForumPage({
-    super.key,
-    this.vendorName,
-    this.initialCategory,
-  });
+  const ForumPage({super.key, this.vendorName});
 
   @override
   State<ForumPage> createState() => _ForumPageState();
 }
 
-class _ForumPageState extends State<ForumPage> {
+class _ForumPageState extends State<ForumPage>
+    with SingleTickerProviderStateMixin {
   final ForumStore _store = ForumStore.instance;
   final TextEditingController _searchController = TextEditingController();
+  late final TabController _tab;
 
   ForumCategory? _selectedCategory; // null = Semua
   String _query = '';
 
+  bool get _isVendorMode => widget.vendorName != null;
+
+  /// Tab "Diskusi Saya" aktif (tidak berlaku di mode toko).
+  bool get _onlyMine => !_isVendorMode && _tab.index == 1;
+
   @override
   void initState() {
     super.initState();
-    _selectedCategory = widget.initialCategory;
+    _tab = TabController(length: 2, vsync: this)
+      ..addListener(() {
+        if (mounted) setState(() {});
+      });
   }
 
   @override
   void dispose() {
+    _tab.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  List<ForumPost> get _filteredPosts {
+  List<ForumPost> _filteredPosts() {
     final q = _query.trim().toLowerCase();
     return _store.posts.where((post) {
-      final matchCategory =
-          _selectedCategory == null || post.category == _selectedCategory;
-      final matchQuery =
-          q.isEmpty ||
-          post.title.toLowerCase().contains(q) ||
+      if (_onlyMine && !post.isMine) return false;
+
+      if (_isVendorMode) {
+        final same =
+            post.vendorName?.trim().toLowerCase() ==
+            widget.vendorName!.trim().toLowerCase();
+        if (!same) return false;
+      }
+
+      if (_selectedCategory != null && post.category != _selectedCategory) {
+        return false;
+      }
+
+      if (q.isEmpty) return true;
+      return post.title.toLowerCase().contains(q) ||
           post.body.toLowerCase().contains(q) ||
           (post.vendorName?.toLowerCase().contains(q) ?? false) ||
           (post.city?.toLowerCase().contains(q) ?? false);
-      final matchVendor =
-          widget.vendorName == null ||
-          (post.vendorName?.trim().toLowerCase() ==
-              widget.vendorName!.trim().toLowerCase());
-      return matchCategory && matchQuery && matchVendor;
     }).toList();
   }
 
-  Future<void> _openCreate() async {
-    await Navigator.push(
+  void _openCreate() {
+    Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => CreatePostPage(
@@ -350,159 +667,184 @@ class _ForumPageState extends State<ForumPage> {
     );
   }
 
-  Future<void> _openEdit(ForumPost post) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => CreatePostPage(existingPost: post),
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _store,
+      builder: (context, _) {
+        final posts = _filteredPosts();
+        final myCount = _store.myPosts.length;
+
+        return Scaffold(
+          backgroundColor: _pageBg,
+          appBar: AppBar(
+            title: Text(_isVendorMode ? 'Diskusi Toko' : 'Forum Diskusi'),
+            backgroundColor: primaryColor,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            bottom: _isVendorMode
+                ? null
+                : TabBar(
+                    controller: _tab,
+                    indicatorColor: Colors.white,
+                    indicatorWeight: 3,
+                    indicatorSize: TabBarIndicatorSize.label,
+                    labelColor: Colors.white,
+                    labelStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    unselectedLabelColor: Colors.white,
+                    unselectedLabelStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    dividerColor: Colors.transparent,
+                    tabs: [
+                      const Tab(text: 'Semua Diskusi'),
+                      Tab(text: 'Diskusi Saya ($myCount)'),
+                    ],
+                  ),
+          ),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: _openCreate,
+            backgroundColor: primaryColor,
+            foregroundColor: Colors.white,
+            icon: const Icon(Icons.edit_rounded),
+            label: Text(_isVendorMode ? 'Tulis Ulasan' : 'Buat Post'),
+          ),
+          body: Column(
+            children: [
+              _buildHeader(),
+              Expanded(child: _buildList(posts)),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _searchController,
+            onChanged: (value) => setState(() => _query = value),
+            style: const TextStyle(fontSize: 14),
+            decoration: InputDecoration(
+              hintText: 'Cari topik, vendor, atau kota...',
+              hintStyle: const TextStyle(fontSize: 13),
+              prefixIcon: const Icon(Icons.search_rounded, size: 22),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _query = '');
+                      },
+                    ),
+              isDense: true,
+              filled: true,
+              fillColor: lightCyan.withValues(alpha: 0.5),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (_isVendorMode)
+            _buildVendorBanner()
+          else
+            SizedBox(
+              height: 34,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  _buildChip(label: 'Semua', category: null),
+                  ...ForumCategory.values.map(
+                    (c) => _buildChip(label: c.label, category: c),
+                  ),
+                ],
+              ),
+            ),
+          if (_onlyMine) ...[
+            const SizedBox(height: 10),
+            const Row(
+              children: [
+                Icon(Icons.person_outline_rounded, size: 15, color: _muted),
+                SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Hanya menampilkan diskusi yang Anda buat.',
+                    style: TextStyle(fontSize: 11.5, color: _muted),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _pageBg,
-      appBar: AppBar(
-        title: Text(widget.vendorName == null ? 'Forum Diskusi' : 'Diskusi Toko'),
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
-        elevation: 0,
+  Widget _buildVendorBanner() {
+    final name = widget.vendorName!;
+    final avg = _store.averageRatingFor(name);
+    final count = _store.reviewsFor(name).length;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: lightCyan,
+        borderRadius: BorderRadius.circular(8),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openCreate,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.edit_rounded),
-        label: Text(widget.vendorName == null ? 'Buat Post' : 'Tulis Ulasan'),
-      ),
-      body: Column(
+      child: Row(
         children: [
-          // Search + filter
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
-            child: Column(
-              children: [
-                TextField(
-                  controller: _searchController,
-                  onChanged: (value) => setState(() => _query = value),
-                  style: const TextStyle(fontSize: 14),
-                  decoration: InputDecoration(
-                    hintText: 'Cari topik, vendor, atau kota...',
-                    hintStyle: const TextStyle(fontSize: 13),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 22),
-                    suffixIcon: _query.isEmpty
-                        ? null
-                        : IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 20),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _query = '');
-                            },
-                          ),
-                    isDense: true,
-                    filled: true,
-                    fillColor: lightCyan.withValues(alpha: 0.5),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-                if (widget.vendorName != null) ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: lightCyan,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.storefront_rounded,
-                          size: 18,
-                          color: _tealDark,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Diskusi & pengalaman tentang ${widget.vendorName}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: _tealDark,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ] else ...[
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 34,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      _buildChip(label: 'Semua', category: null),
-                      ...ForumCategory.values.map(
-                        (c) => _buildChip(label: c.label, category: c),
-                      ),
-                    ],
-                  ),
-                ),
-                ],
-              ],
-            ),
-          ),
-
-          // Daftar post
+          const Icon(Icons.storefront_rounded, size: 22, color: _tealDark),
+          const SizedBox(width: 10),
           Expanded(
-            child: ListenableBuilder(
-              listenable: _store,
-              builder: (context, _) {
-                final posts = _filteredPosts;
-
-                if (posts.isEmpty) {
-                  return const _EmptyState();
-                }
-
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
-                  itemCount: posts.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final post = posts[index];
-                    return _PostCard(
-                      post: post,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ForumDetailPage(post: post),
-                          ),
-                        );
-                      },
-                      onLike: () => _store.toggleLike(post),
-                      onEdit: post.isMine
-                          ? () => _openEdit(post)
-                          : null,
-                      onDelete: post.isMine
-                          ? () => confirmDeletePost(context, post)
-                          : null,
-                    );
-                  },
-                );
-              },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: _tealDark,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    if (avg != null) ...[
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 14,
+                        color: Color(0xFFFFB300),
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        '${avg.toStringAsFixed(1)} · $count ulasan di forum',
+                        style: const TextStyle(fontSize: 11.5, color: _muted),
+                      ),
+                    ] else
+                      const Text(
+                        'Belum ada ulasan di forum',
+                        style: TextStyle(fontSize: 11.5, color: _muted),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
@@ -531,220 +873,200 @@ class _ForumPageState extends State<ForumPage> {
       ),
     );
   }
-}
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
+  Widget _buildList(List<ForumPost> posts) {
+    if (posts.isEmpty) {
+      if (_isVendorMode && _query.isEmpty) {
+        return _EmptyState(
+          icon: Icons.forum_outlined,
+          title: 'Belum ada diskusi tentang toko ini',
+          message: 'Jadilah yang pertama membagikan pengalaman Anda.',
+          actionLabel: 'Tulis Ulasan',
+          onAction: _openCreate,
+        );
+      }
+      if (_onlyMine && _query.isEmpty && _selectedCategory == null) {
+        return _EmptyState(
+          icon: Icons.edit_note_rounded,
+          title: 'Anda belum membuat diskusi',
+          message: 'Diskusi yang Anda buat akan muncul di sini.',
+          actionLabel: 'Buat Diskusi',
+          onAction: _openCreate,
+        );
+      }
+      return const _EmptyState(
+        icon: Icons.search_off_rounded,
+        title: 'Diskusi tidak ditemukan',
+        message: 'Coba kata kunci atau kategori lain.',
+      );
+    }
 
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.forum_outlined, size: 56, color: Color(0xFF9EA1A3)),
-            SizedBox(height: 12),
-            Text(
-              'Belum ada diskusi',
-              style: TextStyle(
-                fontSize: 15,
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
+      itemCount: posts.length + 1,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              _onlyMine
+                  ? '${posts.length} diskusi milik Anda'
+                  : '${posts.length} diskusi · terbaru di atas',
+              style: const TextStyle(
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: textColor,
+                color: Color(0xFF50565C),
               ),
             ),
-            SizedBox(height: 4),
-            Text(
-              'Coba kata kunci lain atau mulai diskusi baru.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-          ],
-        ),
-      ),
+          );
+        }
+
+        final post = posts[index - 1];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _PostCard(
+            post: post,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => ForumDetailPage(post: post)),
+              );
+            },
+            onLike: () => _store.toggleLike(post),
+            onDelete: post.isMine
+                ? () => confirmDeletePost(context, post)
+                : null,
+          ),
+        );
+      },
     );
   }
 }
 
 // =====================================================
 // KARTU POST
+//   urutan: siapa -> apa (judul) -> tentang apa (chip) -> isi -> aksi
 // =====================================================
 
 class _PostCard extends StatelessWidget {
   final ForumPost post;
   final VoidCallback onTap;
   final VoidCallback onLike;
-  final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
   const _PostCard({
     required this.post,
     required this.onTap,
     required this.onLike,
-    this.onEdit,
     this.onDelete,
   });
 
   @override
   Widget build(BuildContext context) {
+    final mine = post.isMine;
+
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(10),
+      color: mine ? const Color(0xFFF2FBFB) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: mine ? primaryColor : const Color(0xFFE6E8EA),
+          width: mine ? 1.4 : 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  _CategoryBadge(category: post.category),
-                  if (post.isEdited) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF0F1F2),
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.edit_outlined, size: 11, color: Colors.grey),
-                          SizedBox(width: 3),
-                          Text(
-                            'Diedit',
-                            style: TextStyle(fontSize: 10, color: Colors.grey),
+              // 1. SIAPA
+              _AuthorHeader(
+                author: post.author,
+                time: post.createdAt,
+                isMine: mine,
+                trailing: onDelete == null
+                    ? null
+                    : SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: PopupMenuButton<String>(
+                          padding: EdgeInsets.zero,
+                          tooltip: 'Opsi',
+                          icon: const Icon(
+                            Icons.more_vert_rounded,
+                            size: 20,
+                            color: Colors.grey,
                           ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const Spacer(),
-                  Text(
-                    forumTimeAgo(post.createdAt),
-                    style: const TextStyle(fontSize: 11, color: Colors.grey),
-                  ),
-                  if (onDelete != null)
-                    SizedBox(
-                      width: 30,
-                      height: 22,
-                      child: PopupMenuButton<String>(
-                        padding: EdgeInsets.zero,
-                        icon: const Icon(
-                          Icons.more_vert_rounded,
-                          size: 18,
-                          color: Colors.grey,
+                          onSelected: (_) => onDelete!(),
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: 'hapus',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.delete_outline_rounded,
+                                    color: Colors.red,
+                                    size: 20,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Hapus post',
+                                    style: TextStyle(color: Colors.red),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                        onSelected: (value) {
-                          if (value == 'edit') onEdit?.call();
-                          if (value == 'hapus') onDelete?.call();
-                        },
-                        itemBuilder: (_) => [
-                          const PopupMenuItem(
-                            value: 'edit',
-                            child: Row(
-                              children: [
-                                Icon(Icons.edit_outlined, size: 20),
-                                SizedBox(width: 8),
-                                Text('Edit post'),
-                              ],
-                            ),
-                          ),
-                          const PopupMenuItem(
-                            value: 'hapus',
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.delete_outline_rounded,
-                                  color: Colors.red,
-                                  size: 20,
-                                ),
-                                SizedBox(width: 8),
-                                Text(
-                                  'Hapus post',
-                                  style: TextStyle(color: Colors.red),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
                       ),
-                    ),
-                ],
               ),
               const SizedBox(height: 10),
+
+              // 2. METADATA KATEGORI
+              _ContextChips(post: post),
+              const SizedBox(height: 10),
+
+              // 3. JUDUL
               Text(
                 post.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
                   color: textColor,
                   height: 1.3,
                 ),
               ),
-              if (post.category == ForumCategory.review &&
-                  post.vendorName != null) ...[
-                const SizedBox(height: 6),
-                _VendorLine(post: post),
-              ],
-              if (post.category == ForumCategory.kolaborasi &&
-                  post.city != null) ...[
-                const SizedBox(height: 6),
-                _CityTag(city: post.city!),
-              ],
               const SizedBox(height: 8),
+
+              // 4. ISI
               Text(
                 post.body,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 12.5,
-                  color: Color(0xFF5F6368),
+                  color: _muted,
                   height: 1.45,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 6),
+              const Divider(height: 1),
+
+              // 5. AKSI
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 11,
-                    backgroundColor: lightCyan,
-                    child: Text(
-                      post.author.isNotEmpty
-                          ? post.author[0].toUpperCase()
-                          : '?',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: _tealDark,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      post.author,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: textColor),
-                    ),
-                  ),
                   InkWell(
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(8),
                     onTap: onLike,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 4,
+                        vertical: 8,
+                        horizontal: 2,
                       ),
                       child: Row(
                         children: [
@@ -755,28 +1077,28 @@ class _PostCard extends StatelessWidget {
                             size: 18,
                             color: post.liked ? Colors.redAccent : Colors.grey,
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 5),
                           Text(
-                            '${post.likes}',
-                            style: const TextStyle(
+                            '${post.likes} suka',
+                            style: TextStyle(
                               fontSize: 12,
-                              color: Colors.grey,
+                              color: post.liked ? Colors.redAccent : _muted,
                             ),
                           ),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 16),
                   const Icon(
                     Icons.chat_bubble_outline_rounded,
                     size: 17,
                     color: Colors.grey,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 5),
                   Text(
-                    '${post.comments.length}',
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    '${post.comments.length} komentar',
+                    style: const TextStyle(fontSize: 12, color: _muted),
                   ),
                 ],
               ),
@@ -784,102 +1106,6 @@ class _PostCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _CategoryBadge extends StatelessWidget {
-  final ForumCategory category;
-
-  const _CategoryBadge({required this.category});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: lightCyan,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(category.icon, size: 13, color: _tealDark),
-          const SizedBox(width: 4),
-          Text(
-            category.label,
-            style: const TextStyle(
-              fontSize: 11,
-              color: _tealDark,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _VendorLine extends StatelessWidget {
-  final ForumPost post;
-
-  const _VendorLine({required this.post});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Icon(Icons.storefront_rounded, size: 15, color: _tealDark),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            post.vendorName ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: _tealDark),
-          ),
-        ),
-        const SizedBox(width: 8),
-        ForumStarRow(rating: post.rating ?? 0, size: 14),
-      ],
-    );
-  }
-}
-
-class _CityTag extends StatelessWidget {
-  final String city;
-
-  const _CityTag({required this.city});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Icon(Icons.location_on_outlined, size: 15, color: _tealDark),
-        const SizedBox(width: 4),
-        Text(city, style: const TextStyle(fontSize: 12, color: _tealDark)),
-      ],
-    );
-  }
-}
-
-class ForumStarRow extends StatelessWidget {
-  final int rating;
-  final double size;
-
-  const ForumStarRow({super.key, required this.rating, this.size = 16});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: List.generate(5, (i) {
-        return Icon(
-          i < rating ? Icons.star_rounded : Icons.star_outline_rounded,
-          size: size,
-          color: i < rating ? const Color(0xFFFFB300) : Colors.grey.shade400,
-        );
-      }),
     );
   }
 }
@@ -928,6 +1154,30 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
     });
   }
 
+  Future<void> _deleteComment(ForumComment comment) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus komentar?'),
+        content: const Text('Komentar Anda akan dihapus permanen.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text(
+              'Ya, hapus',
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) _store.deleteComment(widget.post, comment);
+  }
+
   @override
   Widget build(BuildContext context) {
     final post = widget.post;
@@ -937,19 +1187,6 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
       appBar: AppBar(
         title: const Text('Detail Diskusi'),
         actions: [
-          if (post.isMine)
-            IconButton(
-              tooltip: 'Edit post',
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => CreatePostPage(existingPost: post),
-                  ),
-                );
-              },
-            ),
           if (post.isMine)
             IconButton(
               tooltip: 'Hapus post',
@@ -974,146 +1211,17 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
                   controller: _scrollController,
                   padding: const EdgeInsets.all(20),
                   children: [
-                    // Isi post
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              _CategoryBadge(category: post.category),
-                              if (post.isEdited) ...[
-                                const SizedBox(width: 8),
-                                const Icon(
-                                  Icons.edit_outlined,
-                                  size: 13,
-                                  color: Colors.grey,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  post.editedAt == null
-                                      ? 'Telah diedit'
-                                      : 'Diedit ${forumTimeAgo(post.editedAt!)}',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey,
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            post.title,
-                            style: const TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.bold,
-                              color: textColor,
-                              height: 1.35,
-                            ),
-                          ),
-                          if (post.category == ForumCategory.review &&
-                              post.vendorName != null) ...[
-                            const SizedBox(height: 10),
-                            _VendorLine(post: post),
-                          ],
-                          if (post.category == ForumCategory.kolaborasi &&
-                              post.city != null) ...[
-                            const SizedBox(height: 10),
-                            _CityTag(city: post.city!),
-                          ],
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 12,
-                                backgroundColor: lightCyan,
-                                child: Text(
-                                  post.author.isNotEmpty
-                                      ? post.author[0].toUpperCase()
-                                      : '?',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: _tealDark,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                post.author,
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: textColor,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                forumTimeAgo(post.createdAt),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const Divider(height: 28),
-                          Text(
-                            post.body,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: textColor,
-                              height: 1.7,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          OutlinedButton.icon(
-                            onPressed: () => _store.toggleLike(post),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: post.liked
-                                  ? Colors.redAccent
-                                  : primaryColor,
-                              side: BorderSide(
-                                color: post.liked
-                                    ? Colors.redAccent.withValues(alpha: 0.4)
-                                    : lightCyan,
-                              ),
-                              minimumSize: const Size(0, 36),
-                            ),
-                            icon: Icon(
-                              post.liked
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              size: 18,
-                            ),
-                            label: Text(
-                              '${post.likes} Suka',
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
+                    _buildPostBlock(post),
+                    const SizedBox(height: 22),
                     Text(
                       'Komentar (${post.comments.length})',
                       style: const TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                         color: textColor,
                       ),
                     ),
                     const SizedBox(height: 10),
-
                     if (post.comments.isEmpty)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 24),
@@ -1128,7 +1236,13 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
                       ...post.comments.map(
                         (comment) => Padding(
                           padding: const EdgeInsets.only(bottom: 10),
-                          child: _CommentTile(comment: comment),
+                          child: _CommentTile(
+                            comment: comment,
+                            isPostAuthor: comment.author == post.author,
+                            onDelete: comment.isMine
+                                ? () => _deleteComment(comment)
+                                : null,
+                          ),
                         ),
                       ),
                   ],
@@ -1136,56 +1250,161 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
               },
             ),
           ),
+          _buildCommentInput(),
+        ],
+      ),
+    );
+  }
 
-          // Input komentar
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: lightCyan, width: 1.2)),
+  Widget _buildPostBlock(ForumPost post) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: post.isMine ? const Color(0xFFF2FBFB) : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: post.isMine ? primaryColor : const Color(0xFFE6E8EA),
+          width: post.isMine ? 1.4 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 1. SIAPA
+          _AuthorHeader(
+            author: post.author,
+            time: post.createdAt,
+            isMine: post.isMine,
+          ),
+          const SizedBox(height: 14),
+
+          // 2. APA
+          Text(
+            post.title,
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.bold,
+              color: textColor,
+              height: 1.35,
             ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _commentController,
-                        minLines: 1,
-                        maxLines: 4,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => _sendComment(),
-                        style: const TextStyle(fontSize: 14),
-                        decoration: InputDecoration(
-                          hintText: 'Tulis komentar...',
-                          hintStyle: const TextStyle(fontSize: 13),
-                          isDense: true,
-                          filled: true,
-                          fillColor: lightCyan.withValues(alpha: 0.5),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(20),
-                            borderSide: BorderSide.none,
-                          ),
+          ),
+          const SizedBox(height: 10),
+
+          // 3. TENTANG APA
+          _ContextChips(post: post),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 14),
+            child: Divider(height: 1),
+          ),
+
+          // 4. ISI
+          Text(
+            post.body,
+            style: const TextStyle(fontSize: 14, color: textColor, height: 1.7),
+          ),
+          const SizedBox(height: 16),
+
+          // 5. AKSI
+          Row(
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _store.toggleLike(post),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: post.liked ? Colors.redAccent : primaryColor,
+                  side: BorderSide(
+                    color: post.liked
+                        ? Colors.redAccent.withValues(alpha: 0.4)
+                        : lightCyan,
+                  ),
+                  minimumSize: const Size(0, 36),
+                ),
+                icon: Icon(
+                  post.liked
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  size: 18,
+                ),
+                label: Text(
+                  '${post.likes} suka',
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+              const SizedBox(width: 14),
+              const Icon(
+                Icons.chat_bubble_outline_rounded,
+                size: 17,
+                color: Colors.grey,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                '${post.comments.length} komentar',
+                style: const TextStyle(fontSize: 12, color: _muted),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCommentInput() {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: lightCyan, width: 1.2)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Berkomentar sebagai ${ForumStore.currentUser}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, color: _muted),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _commentController,
+                      minLines: 1,
+                      maxLines: 4,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _sendComment(),
+                      style: const TextStyle(fontSize: 14),
+                      decoration: InputDecoration(
+                        hintText: 'Tulis komentar...',
+                        hintStyle: const TextStyle(fontSize: 13),
+                        isDense: true,
+                        filled: true,
+                        fillColor: lightCyan.withValues(alpha: 0.5),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: BorderSide.none,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      onPressed: _sendComment,
-                      icon: const Icon(Icons.send_rounded),
-                      color: primaryColor,
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    onPressed: _sendComment,
+                    icon: const Icon(Icons.send_rounded),
+                    color: primaryColor,
+                  ),
+                ],
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1193,69 +1412,90 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
 
 class _CommentTile extends StatelessWidget {
   final ForumComment comment;
+  final bool isPostAuthor;
+  final VoidCallback? onDelete;
 
-  const _CommentTile({required this.comment});
+  const _CommentTile({
+    required this.comment,
+    required this.isPostAuthor,
+    this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final mine = comment.isMine;
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: mine ? const Color(0xFFF2FBFB) : Colors.white,
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: mine ? primaryColor.withValues(alpha: 0.6) : const Color(0xFFE6E8EA),
+        ),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 14,
-            backgroundColor: lightCyan,
-            child: Text(
-              comment.author.isNotEmpty ? comment.author[0].toUpperCase() : '?',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: _tealDark,
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 13,
+                backgroundColor: mine ? _tealDark : lightCyan,
+                child: Text(
+                  comment.author.isNotEmpty
+                      ? comment.author[0].toUpperCase()
+                      : '?',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: mine ? Colors.white : _tealDark,
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+              const SizedBox(width: 8),
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Flexible(
-                      child: Text(
-                        comment.author,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: textColor,
-                        ),
+                    Text(
+                      comment.author,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: textColor,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    if (mine) const _YouBadge(),
+                    if (isPostAuthor) const _AuthorBadge(),
                     Text(
                       forumTimeAgo(comment.createdAt),
                       style: const TextStyle(fontSize: 10.5, color: Colors.grey),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  comment.text,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: textColor,
-                    height: 1.5,
+              ),
+              if (onDelete != null)
+                InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: onDelete,
+                  child: const Padding(
+                    padding: EdgeInsets.all(4),
+                    child: Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: Colors.grey,
+                    ),
                   ),
                 ),
-              ],
-            ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            comment.text,
+            style: const TextStyle(fontSize: 13, color: textColor, height: 1.5),
           ),
         ],
       ),
@@ -1270,17 +1510,11 @@ class _CommentTile extends StatelessWidget {
 class CreatePostPage extends StatefulWidget {
   final ForumCategory? initialCategory;
 
-  /// Jika diisi (mis. dibuka dari halaman detail vendor), kategori otomatis
+  /// Jika diisi (mis. dibuka dari halaman detail toko), kategori otomatis
   /// Review Vendor dan nama vendor terkunci.
   final String? vendorName;
-  final ForumPost? existingPost;
 
-  const CreatePostPage({
-    super.key,
-    this.initialCategory,
-    this.vendorName,
-    this.existingPost,
-  });
+  const CreatePostPage({super.key, this.initialCategory, this.vendorName});
 
   @override
   State<CreatePostPage> createState() => _CreatePostPageState();
@@ -1296,18 +1530,12 @@ class _CreatePostPageState extends State<CreatePostPage> {
   late ForumCategory _category;
   int _rating = 0;
 
+  bool get _vendorLocked => widget.vendorName != null;
+
   @override
   void initState() {
     super.initState();
-    final post = widget.existingPost;
-    if (post != null) {
-      _category = post.category;
-      _titleController.text = post.title;
-      _bodyController.text = post.body;
-      _vendorController.text = post.vendorName ?? '';
-      _cityController.text = post.city ?? '';
-      _rating = post.rating ?? 0;
-    } else if (widget.vendorName != null) {
+    if (_vendorLocked) {
       _category = ForumCategory.review;
       _vendorController.text = widget.vendorName!;
     } else {
@@ -1342,53 +1570,124 @@ class _CreatePostPageState extends State<CreatePostPage> {
     final isReview = _category == ForumCategory.review;
     final isCollab = _category == ForumCategory.kolaborasi;
 
-    final existingPost = widget.existingPost;
-    if (existingPost != null) {
-      ForumStore.instance.updatePost(
-        post: existingPost,
+    ForumStore.instance.addPost(
+      ForumPost(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
         title: _titleController.text.trim(),
         body: _bodyController.text.trim(),
         category: _category,
+        author: ForumStore.currentUser,
+        createdAt: DateTime.now(),
+        isMine: true,
         vendorName: isReview ? _vendorController.text.trim() : null,
         rating: isReview ? _rating : null,
         city: isCollab ? _cityController.text.trim() : null,
-      );
-    } else {
-      ForumStore.instance.addPost(
-        ForumPost(
-          id: DateTime.now().microsecondsSinceEpoch.toString(),
-          title: _titleController.text.trim(),
-          body: _bodyController.text.trim(),
-          category: _category,
-          author: ForumStore.currentUser,
-          createdAt: DateTime.now(),
-          isMine: true,
-          vendorName: isReview ? _vendorController.text.trim() : null,
-          rating: isReview ? _rating : null,
-          city: isCollab ? _cityController.text.trim() : null,
-        ),
-      );
-    }
+      ),
+    );
 
     Navigator.pop(context);
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text(
-            existingPost != null
-                ? 'Post berhasil diperbarui'
-                : 'Post berhasil dipublikasikan',
-          ),
+        const SnackBar(
+          content: Text('Post berhasil dipublikasikan'),
           behavior: SnackBarBehavior.floating,
         ),
       );
   }
 
+  Widget _stepTitle(int step, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: _tealDark,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '$step',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w600,
+              color: textColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _categoryOption(ForumCategory c) {
+    final selected = _category == c;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: selected ? c.bg : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(
+            color: selected ? c.fg : lightCyan,
+            width: selected ? 1.6 : 1,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => setState(() => _category = c),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Icon(c.icon, color: c.fg),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        c.label,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: textColor,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        c.hint,
+                        style: const TextStyle(fontSize: 11.5, color: _muted),
+                      ),
+                    ],
+                  ),
+                ),
+                if (selected) Icon(Icons.check_circle_rounded, color: c.fg),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildVendorField() {
-    // Dibuka dari halaman vendor: nama vendor terkunci
-    if (widget.vendorName != null) {
+    // Dibuka dari halaman toko: nama vendor terkunci
+    if (_vendorLocked) {
       return TextFormField(
         controller: _vendorController,
         readOnly: true,
@@ -1434,11 +1733,11 @@ class _CreatePostPageState extends State<CreatePostPage> {
       fillColor: Colors.white,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: lightCyan),
+        borderSide: const BorderSide(color: lightCyan),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: lightCyan),
+        borderSide: const BorderSide(color: lightCyan),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
@@ -1449,10 +1748,15 @@ class _CreatePostPageState extends State<CreatePostPage> {
 
   @override
   Widget build(BuildContext context) {
+    final needsDetail =
+        _category == ForumCategory.review ||
+        _category == ForumCategory.kolaborasi;
+    var step = 1;
+
     return Scaffold(
       backgroundColor: _pageBg,
       appBar: AppBar(
-        title: Text(widget.existingPost == null ? 'Buat Post Baru' : 'Edit Post'),
+        title: Text(_vendorLocked ? 'Tulis Ulasan' : 'Buat Post Baru'),
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -1466,95 +1770,70 @@ class _CreatePostPageState extends State<CreatePostPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (widget.vendorName == null) ...[
-                const Text(
-                  'Kategori',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: textColor,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: ForumCategory.values.map((c) {
-                    final selected = _category == c;
-                    return ChoiceChip(
-                      avatar: Icon(
-                        c.icon,
-                        size: 16,
-                        color: selected ? Colors.white : _tealDark,
-                      ),
-                      label: Text(c.label),
-                      selected: selected,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() => _category = c),
-                      labelStyle: TextStyle(
-                        fontSize: 12,
-                        color: selected ? Colors.white : textColor,
-                      ),
-                      selectedColor: primaryColor,
-                      backgroundColor: Colors.white,
-                      side: BorderSide(
-                        color: selected ? primaryColor : lightCyan,
-                      ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 18),
+                // Langkah: jenis diskusi
+                if (!_vendorLocked) ...[
+                  _stepTitle(step++, 'Pilih jenis diskusi'),
+                  ...ForumCategory.values.map(_categoryOption),
+                  const SizedBox(height: 14),
                 ],
 
-                // Field khusus Review Vendor
-                if (_category == ForumCategory.review) ...[
-                  _buildVendorField(),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Text(
-                        'Rating',
-                        style: TextStyle(fontSize: 14, color: textColor),
-                      ),
-                      const SizedBox(width: 8),
-                      ...List.generate(5, (i) {
-                        final filled = i < _rating;
-                        return GestureDetector(
-                          onTap: () => setState(() => _rating = i + 1),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: Icon(
-                              filled
-                                  ? Icons.star_rounded
-                                  : Icons.star_outline_rounded,
-                              size: 32,
-                              color: filled
-                                  ? const Color(0xFFFFB300)
-                                  : Colors.grey.shade400,
+                // Langkah: detail khusus kategori
+                if (needsDetail) ...[
+                  _stepTitle(
+                    step++,
+                    _category == ForumCategory.review
+                        ? 'Vendor yang diulas'
+                        : 'Lokasi kolaborasi',
+                  ),
+                  if (_category == ForumCategory.review) ...[
+                    _buildVendorField(),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        const Text(
+                          'Rating',
+                          style: TextStyle(fontSize: 14, color: textColor),
+                        ),
+                        const SizedBox(width: 8),
+                        ...List.generate(5, (i) {
+                          final filled = i < _rating;
+                          return GestureDetector(
+                            onTap: () => setState(() => _rating = i + 1),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                              ),
+                              child: Icon(
+                                filled
+                                    ? Icons.star_rounded
+                                    : Icons.star_outline_rounded,
+                                size: 32,
+                                color: filled
+                                    ? const Color(0xFFFFB300)
+                                    : Colors.grey.shade400,
+                              ),
                             ),
-                          ),
-                        );
-                      }),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                // Field khusus Kolaborasi
-                if (_category == ForumCategory.kolaborasi) ...[
-                  TextFormField(
-                    controller: _cityController,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: _decoration(
-                      'Kota / lokasi',
-                      hint: 'Contoh: Medan',
+                          );
+                        }),
+                      ],
                     ),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Kota wajib diisi'
-                        : null,
-                  ),
-                  const SizedBox(height: 16),
+                  ] else
+                    TextFormField(
+                      controller: _cityController,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: _decoration(
+                        'Kota / lokasi',
+                        hint: 'Contoh: Medan',
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Kota wajib diisi'
+                          : null,
+                    ),
+                  const SizedBox(height: 18),
                 ],
 
+                // Langkah: isi diskusi
+                _stepTitle(step++, 'Tulis diskusi'),
                 TextFormField(
                   controller: _titleController,
                   textCapitalization: TextCapitalization.sentences,
@@ -1572,13 +1851,44 @@ class _CreatePostPageState extends State<CreatePostPage> {
                   maxLines: 12,
                   decoration: _decoration(
                     'Isi diskusi',
-                    hint: 'Ceritakan pengalaman, review, atau ajakan kolaborasi...',
+                    hint:
+                        'Ceritakan pengalaman, review, atau ajakan kolaborasi...',
                   ).copyWith(alignLabelWithHint: true),
                   validator: (v) => (v == null || v.trim().length < 15)
                       ? 'Isi minimal 15 karakter'
                       : null,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
+
+                // Identitas pengirim
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: lightCyan.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.person_outline_rounded,
+                        size: 18,
+                        color: _tealDark,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Akan diposting sebagai ${ForumStore.currentUser}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: _tealDark,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
@@ -1588,8 +1898,8 @@ class _CreatePostPageState extends State<CreatePostPage> {
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
-                    icon: Icon(widget.existingPost == null ? Icons.send_rounded : Icons.save_outlined, size: 18),
-                    label: Text(widget.existingPost == null ? 'Publikasikan' : 'Simpan Perubahan'),
+                    icon: const Icon(Icons.send_rounded, size: 18),
+                    label: const Text('Publikasikan'),
                   ),
                 ),
               ],
@@ -1600,7 +1910,6 @@ class _CreatePostPageState extends State<CreatePostPage> {
     );
   }
 }
-
 
 // =====================================================
 // KONFIRMASI HAPUS POST
@@ -1617,7 +1926,7 @@ Future<bool> confirmDeletePost(BuildContext context, ForumPost post) async {
       title: const Text('Hapus post?'),
       content: const Text(
         'Post beserta komentarnya akan dihapus permanen. '
-        'Jika ini sebuah review vendor, ulasan di halaman vendor juga ikut hilang.',
+        'Jika ini sebuah review vendor, ulasan di halaman toko juga ikut hilang.',
       ),
       actions: [
         TextButton(
