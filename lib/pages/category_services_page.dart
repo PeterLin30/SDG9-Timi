@@ -230,7 +230,7 @@ class _CategoryServicesPageState extends State<CategoryServicesPage> {
           : ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final item = items[index];
                 return Material(
@@ -335,9 +335,7 @@ class _CategoryServiceDetailPage extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const ForumPage(
-                          initialCategory: ForumCategory.review,
-                        ),
+                        builder: (_) => ForumPage(vendorName: service.provider),
                       ),
                     );
                   },
