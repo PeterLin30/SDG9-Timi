@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/service_info.dart';
 import 'order_page.dart';
 
 const Color mobilePrimary = Color(0xFF397E82);
@@ -567,7 +568,7 @@ class MobileServiceDetailPage extends StatelessWidget {
           const SizedBox(height: 10),
           _DetailSection(
             title: 'Deskripsi layanan',
-            child: Text(service.description, style: const TextStyle(height: 1.5, color: Colors.black87)),
+            child: ServiceExtraInfo(category: 'Mobile', description: service.description),
           ),
           const SizedBox(height: 10),
           _DetailSection(

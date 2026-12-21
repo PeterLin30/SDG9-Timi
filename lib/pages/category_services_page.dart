@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/service_info.dart';
 import 'order_page.dart';
 import 'forum_page.dart';
 
@@ -310,7 +311,7 @@ class _CategoryServiceDetailPage extends StatelessWidget {
         const SizedBox(height: 10),
         _section('Penyedia layanan', Row(children: [CircleAvatar(radius: 23, backgroundColor: _light, child: Text(service.provider.isNotEmpty ? service.provider[0].toUpperCase() : 'P', style: const TextStyle(color: _primary, fontWeight: FontWeight.bold))), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(service.provider, style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 4), Row(children: [const Icon(Icons.location_on_outlined, size: 14, color: Colors.black45), const SizedBox(width: 3), Text(service.location, style: const TextStyle(fontSize: 12, color: Colors.black54))]), const SizedBox(height: 4), Text(service.responseTime, style: const TextStyle(fontSize: 11, color: Colors.black54))])), const Icon(Icons.verified_outlined, color: _primary)])),
         const SizedBox(height: 10),
-        _section('Deskripsi layanan', Text(service.description, style: const TextStyle(height: 1.5, color: Colors.black87))),
+        _section('Deskripsi layanan', ServiceExtraInfo(category: category, description: service.description)),
         const SizedBox(height: 10),
         _section('Jasa yang didapat', Column(children: service.includes.map((v) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Icon(Icons.check_circle_outline, color: _primary, size: 18), const SizedBox(width: 9), Expanded(child: Text(v, style: const TextStyle(fontSize: 13)))]))).toList())),
         const SizedBox(height: 10),

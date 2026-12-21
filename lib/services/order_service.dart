@@ -46,6 +46,8 @@ class ServiceOrder {
   final DateTime deadline;
   final DateTime createdAt;
   final String status;
+  final String paymentMethod;
+  final String cancelReason;
 
   const ServiceOrder({
     required this.id,
@@ -61,6 +63,8 @@ class ServiceOrder {
     required this.deadline,
     required this.createdAt,
     required this.status,
+    this.paymentMethod = '',
+    this.cancelReason = '',
   });
 
   /// Kategori layanan -> kategori filter di halaman Aktivitas.
@@ -79,7 +83,7 @@ class ServiceOrder {
     }
   }
 
-  ServiceOrder copyWith({String? status}) => ServiceOrder(
+  ServiceOrder copyWith({String? status, String? cancelReason}) => ServiceOrder(
         id: id,
         ownerEmail: ownerEmail,
         serviceName: serviceName,
@@ -93,6 +97,8 @@ class ServiceOrder {
         deadline: deadline,
         createdAt: createdAt,
         status: status ?? this.status,
+        paymentMethod: paymentMethod,
+        cancelReason: cancelReason ?? this.cancelReason,
       );
 
   Map<String, dynamic> toJson() => {
@@ -109,6 +115,8 @@ class ServiceOrder {
         'deadline': deadline.toIso8601String(),
         'createdAt': createdAt.toIso8601String(),
         'status': status,
+        'paymentMethod': paymentMethod,
+        'cancelReason': cancelReason,
       };
 
   factory ServiceOrder.fromJson(Map<String, dynamic> json) => ServiceOrder(
@@ -127,6 +135,8 @@ class ServiceOrder {
         createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
             DateTime.now(),
         status: json['status'] as String? ?? statusMenunggu,
+        paymentMethod: json['paymentMethod'] as String? ?? '',
+        cancelReason: json['cancelReason'] as String? ?? '',
       );
 }
 
@@ -185,6 +195,7 @@ class OrderStore extends ChangeNotifier {
     required String requirements,
     required String notes,
     required DateTime deadline,
+    required String paymentMethod,
   }) async {
     await Future.delayed(const Duration(seconds: 1)); // simulasi jaringan
 
@@ -203,6 +214,7 @@ class OrderStore extends ChangeNotifier {
       deadline: deadline,
       createdAt: now,
       status: statusMenunggu,
+      paymentMethod: paymentMethod,
     );
 
     _all.add(order);
@@ -212,12 +224,15 @@ class OrderStore extends ChangeNotifier {
   }
 
   /// Membatalkan pesanan. Hanya pesanan "Menunggu" yang boleh dibatalkan.
-  Future<bool> cancel(String id) async {
+  Future<bool> cancel(String id, String reason) async {
     final index = _all.indexWhere((o) => o.id == id);
     if (index == -1) return false;
     if (_all[index].status != statusMenunggu) return false;
 
-    _all[index] = _all[index].copyWith(status: statusDibatalkan);
+    _all[index] = _all[index].copyWith(
+      status: statusDibatalkan,
+      cancelReason: reason,
+    );
     await _persist();
     notifyListeners();
     return true;

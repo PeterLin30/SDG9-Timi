@@ -108,7 +108,10 @@ class _ActivityPageState extends State<ActivityPage> {
     return Activity(
       title: order.serviceName,
       business: order.provider,
-      description: order.requirements,
+      description: 'No. ${order.id}\n'
+          '${formatRupiah(order.price)}'
+          '${order.paymentMethod.isEmpty ? '' : ' via ${order.paymentMethod}'}\n'
+          '${order.requirements}',
       category: order.activityCategory,
       status: order.status,
       createdAt: order.createdAt,
@@ -125,7 +128,8 @@ class _ActivityPageState extends State<ActivityPage> {
 
       final matchesSearch =
           activity.title.toLowerCase().contains(search) ||
-          activity.business.toLowerCase().contains(search);
+          activity.business.toLowerCase().contains(search) ||
+          (activity.orderId?.toLowerCase().contains(search) ?? false);
 
       final matchesStatus = selectedStatus == 'Semua' ||
           activity.status == selectedStatus;

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
 import '../services/order_service.dart';
+import '../widgets/service_info.dart';
+import 'payment_page.dart';
 
 const Color _primary = Color(0xFF397E82);
 const Color _light = Color(0xFFE5F7F7);
@@ -68,17 +70,26 @@ class _OrderFormPageState extends State<OrderFormPage> {
   final _deadlineController = TextEditingController();
 
   DateTime? _deadline;
-  bool _isSubmitting = false;
+  bool _editData = false;
+  final Set<String> _selectedNeeds = {};
 
   @override
   void initState() {
     super.initState();
-    // Isi otomatis dari akun yang login (jika ada).
+    // Isi otomatis dari pesanan terakhir, lalu dari akun yang login.
+    final orders = OrderStore.instance.orders;
+    final last = orders.isEmpty ? null : orders.first;
     final user = AuthService.instance.currentUser;
-    if (user != null) {
-      _businessController.text = user.name;
-      _phoneController.text = user.phone;
-    }
+    _businessController.text = last?.businessName ?? user?.name ?? '';
+    _phoneController.text = last?.phone ?? user?.phone ?? '';
+    // Form hanya dibuka jika data belum lengkap.
+    _editData = _businessController.text.trim().isEmpty ||
+        !RegExp(r'^[0-9+]{9,15}$').hasMatch(_phoneController.text.trim());
+
+    // Estimasi selesai dihitung otomatis, masih bisa diubah.
+    _deadline = DateTime.now()
+        .add(Duration(days: estimatedDays(widget.category)));
+    _deadlineController.text = formatTanggal(_deadline!);
   }
 
   @override
@@ -107,27 +118,32 @@ class _OrderFormPageState extends State<OrderFormPage> {
     });
   }
 
-  Future<void> _submit() async {
+  void _submit() {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isSubmitting = true);
-    final order = await OrderStore.instance.create(
-      serviceName: widget.serviceName,
-      provider: widget.provider,
-      category: widget.category,
-      price: widget.price,
-      businessName: _businessController.text,
-      phone: _phoneController.text,
-      requirements: _requirementsController.text,
-      notes: _notesController.text,
-      deadline: _deadline!,
-    );
-    if (!mounted) return;
+    final needs = [
+      ..._selectedNeeds,
+      if (_requirementsController.text.trim().isNotEmpty)
+        _requirementsController.text.trim(),
+    ];
 
-    NotificationService.instance.showSuccess('Pesanan berhasil dikirim');
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => OrderSuccessPage(orderId: order.id)),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PaymentPage(
+          serviceName: widget.serviceName,
+          provider: widget.provider,
+          category: widget.category,
+          price: widget.price,
+          businessName: _businessController.text.trim(),
+          phone: _phoneController.text.trim(),
+          requirements: needs.isEmpty
+              ? 'Sesuai cakupan paket ${widget.serviceName}'
+              : needs.join(', '),
+          notes: _notesController.text.trim(),
+          deadline: _deadline!,
+        ),
+      ),
     );
   }
 
@@ -195,7 +211,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
               Expanded(
                 flex: 2,
                 child: ElevatedButton(
-                  onPressed: _isSubmitting ? null : _submit,
+                  onPressed: _submit,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _primary,
                     foregroundColor: Colors.white,
@@ -204,16 +220,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text('Kirim Pesanan'),
+                  child: const Text('Lanjut ke Pembayaran'),
                 ),
               ),
             ],
@@ -222,8 +229,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
+          child: Column(
           children: [
             // Ringkasan layanan yang dipesan
             _card(
@@ -284,6 +292,16 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 14),
+                  if (!_editData) ...[
+                    Text(_businessController.text,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text(_phoneController.text),
+                    TextButton(
+                      onPressed: () => setState(() => _editData = true),
+                      child: const Text('Ubah data'),
+                    ),
+                  ] else ...[
                   TextFormField(
                     controller: _businessController,
                     textInputAction: TextInputAction.next,
@@ -316,8 +334,14 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       return null;
                     },
                   ),
+                  ],
                 ],
               ),
+            ),
+
+            // Isi paket dan penjelasan sebelum transaksi
+            _card(
+              child: ServiceExtraInfo(category: widget.category),
             ),
 
             // Detail kebutuhan
@@ -330,22 +354,30 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    children: quickNeeds(widget.category).map((need) {
+                      return FilterChip(
+                        label: Text(need),
+                        selected: _selectedNeeds.contains(need),
+                        onSelected: (on) => setState(() {
+                          if (on) {
+                            _selectedNeeds.add(need);
+                          } else {
+                            _selectedNeeds.remove(need);
+                          }
+                        }),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _requirementsController,
-                    maxLines: 4,
-                    textInputAction: TextInputAction.newline,
+                    maxLines: 3,
                     decoration: _decoration(
-                      'Deskripsi kebutuhan',
-                      hint: 'Jelaskan layanan yang Anda butuhkan',
+                      'Kebutuhan lain (opsional)',
+                      hint: 'Isi hanya jika ada permintaan khusus',
                     ),
-                    validator: (v) {
-                      final value = (v ?? '').trim();
-                      if (value.isEmpty) return 'Deskripsi kebutuhan wajib diisi';
-                      if (value.length < 10) {
-                        return 'Deskripsi minimal 10 karakter';
-                      }
-                      return null;
-                    },
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -353,7 +385,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     readOnly: true,
                     onTap: _pickDeadline,
                     decoration: _decoration(
-                      'Tenggat pengerjaan',
+                      'Estimasi selesai',
                       hint: 'Pilih tanggal',
                       suffix: const Icon(
                         Icons.calendar_today_outlined,
@@ -401,6 +433,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
             ),
             const SizedBox(height: 8),
           ],
+        ),
         ),
       ),
     );
@@ -492,6 +525,7 @@ class OrderSuccessPage extends StatelessWidget {
                       _row('Penyedia', order.provider),
                       _row('Tenggat', formatTanggal(order.deadline)),
                       _row('Total', formatRupiah(order.price)),
+                      _row('Pembayaran', order.paymentMethod),
                       _row('Status', order.status),
                     ],
                   ),
@@ -575,31 +609,61 @@ class OrderDetailPage extends StatelessWidget {
   const OrderDetailPage({super.key, required this.orderId});
 
   Future<void> _confirmCancel(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+    const reasons = [
+      'Berubah pikiran',
+      'Salah memilih layanan',
+      'Jadwal tidak sesuai',
+    ];
+    var selected = reasons.first;
+
+    final reason = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Batalkan pesanan?'),
-        content: const Text(
-          'Pesanan yang dibatalkan tidak dapat diaktifkan kembali.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Tidak'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Ya, batalkan',
-              style: TextStyle(color: Colors.red),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Batalkan pesanan?'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Pesanan yang dibatalkan tidak dapat diaktifkan kembali. '
+                  'Pengembalian dana pada versi ini masih simulasi.',
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  children: reasons
+                      .map((r) => ChoiceChip(
+                            label: Text(r),
+                            selected: selected == r,
+                            onSelected: (_) =>
+                                setDialogState(() => selected = r),
+                          ))
+                      .toList(),
+                ),
+              ],
             ),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Tidak'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, selected),
+              child: const Text(
+                'Ya, batalkan',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        ),
       ),
     );
-    if (confirmed != true) return;
+    if (reason == null) return;
 
-    final ok = await OrderStore.instance.cancel(orderId);
+    final ok = await OrderStore.instance.cancel(orderId, reason);
     if (ok) {
       NotificationService.instance.showError('Pesanan dibatalkan');
     }
@@ -700,6 +764,10 @@ class OrderDetailPage extends StatelessWidget {
                   ],
                 ),
               ),
+              _card(child: Text(statusInfo(order.status))),
+              _card(
+                child: ServiceExtraInfo(category: order.category),
+              ),
               _card(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -717,6 +785,12 @@ class OrderDetailPage extends StatelessWidget {
                     _info('Dipesan pada', formatTanggal(order.createdAt)),
                     _info('Tenggat', formatTanggal(order.deadline)),
                     _info('Total biaya', formatRupiah(order.price)),
+                    _info(
+                      'Pembayaran',
+                      order.paymentMethod.isEmpty ? '-' : order.paymentMethod,
+                    ),
+                    if (order.cancelReason.isNotEmpty)
+                      _info('Alasan batal', order.cancelReason),
                   ],
                 ),
               ),
