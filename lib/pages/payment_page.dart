@@ -143,6 +143,18 @@ class _PaymentPageState extends State<PaymentPage> {
             _row('Total', formatRupiah(widget.price)),
             const Divider(height: 28),
             const Text(
+              'Ketentuan',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Pesanan berstatus Menunggu sampai penyedia mengonfirmasi. '
+              'Pembatalan hanya bisa dilakukan saat status Menunggu. '
+              'Pengembalian dana pada versi ini masih simulasi.',
+              style: TextStyle(fontSize: 13, height: 1.5),
+            ),
+            const Divider(height: 28),
+            const Text(
               'Metode pembayaran',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),

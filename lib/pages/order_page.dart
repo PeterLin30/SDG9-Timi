@@ -88,7 +88,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
     // Estimasi selesai dihitung otomatis, masih bisa diubah.
     _deadline = DateTime.now()
-        .add(Duration(days: estimatedDays(widget.category)));
+        .add(Duration(days: estimatedDays(widget.category, widget.serviceName)));
     _deadlineController.text = formatTanggal(_deadline!);
   }
 
@@ -341,7 +341,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
             // Isi paket dan penjelasan sebelum transaksi
             _card(
-              child: ServiceExtraInfo(category: widget.category),
+              child: ServiceExtraInfo(
+                category: widget.category,
+                serviceName: widget.serviceName,
+              ),
             ),
 
             // Detail kebutuhan
@@ -356,7 +359,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   const SizedBox(height: 14),
                   Wrap(
                     spacing: 8,
-                    children: quickNeeds(widget.category).map((need) {
+                    children: quickNeeds(widget.category, widget.serviceName).map((need) {
                       return FilterChip(
                         label: Text(need),
                         selected: _selectedNeeds.contains(need),
@@ -766,7 +769,10 @@ class OrderDetailPage extends StatelessWidget {
               ),
               _card(child: Text(statusInfo(order.status))),
               _card(
-                child: ServiceExtraInfo(category: order.category),
+                child: ServiceExtraInfo(
+                  category: order.category,
+                  serviceName: order.serviceName,
+                ),
               ),
               _card(
                 child: Column(
