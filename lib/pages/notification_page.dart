@@ -15,9 +15,10 @@ const Color notificationSecondary = Color(0xFF8A9699);
 // =====================================================
 
 class NotificationItem {
+  final String id;
   final String title;
   final String message;
-  final String time;
+  final DateTime createdAt;
   final IconData icon;
   final Color iconColor;
   final String category;
@@ -25,14 +26,172 @@ class NotificationItem {
   bool isRead;
 
   NotificationItem({
+    required this.id,
     required this.title,
     required this.message,
-    required this.time,
+    required this.createdAt,
     required this.icon,
     required this.iconColor,
     required this.category,
     this.isRead = false,
   });
+
+  String get time {
+    final difference = DateTime.now().difference(createdAt);
+
+    if (difference.inMinutes < 1) {
+      return 'Baru saja';
+    } else if (difference.inHours < 1) {
+      return '${difference.inMinutes} menit lalu';
+    } else if (difference.inDays < 1) {
+      return '${difference.inHours} jam lalu';
+    } else if (difference.inDays == 1) {
+      return 'Kemarin';
+    } else {
+      return '${createdAt.day}/${createdAt.month}/${createdAt.year}';
+    }
+  }
+}
+
+// =====================================================
+// SAMPLE NOTIFICATIONS
+// =====================================================
+
+List<NotificationItem> _createInitialNotifications() {
+  final now = DateTime.now();
+
+  return [
+    NotificationItem(
+      id: 'notif-001',
+      title: 'Voucher Baru!',
+      message:
+          'Dapatkan diskon menarik untuk layanan UMKM. '
+          'Gunakan voucher yang tersedia sebelum masa berlakunya habis.',
+      createdAt: now.subtract(const Duration(minutes: 5)),
+      icon: Icons.local_offer_rounded,
+      iconColor: Colors.orange,
+      category: 'Voucher',
+    ),
+    NotificationItem(
+      id: 'notif-002',
+      title: 'Promo MikroHub',
+      message:
+          'Ada penawaran menarik untuk kebutuhan bisnismu. '
+          'Jangan lewatkan promo terbaru dari MikroHub.',
+      createdAt: now.subtract(const Duration(hours: 1)),
+      icon: Icons.campaign_rounded,
+      iconColor: notificationPrimary,
+      category: 'Promo',
+    ),
+    NotificationItem(
+      id: 'notif-003',
+      title: 'Voucher Diskon 20%',
+      message:
+          'Nikmati potongan harga 20% untuk penggunaan '
+          'layanan digital MikroHub. Segera gunakan voucher '
+          'sebelum masa berlaku berakhir.',
+      createdAt: now.subtract(const Duration(hours: 3)),
+      icon: Icons.confirmation_number_rounded,
+      iconColor: Colors.deepPurple,
+      category: 'Voucher',
+    ),
+    NotificationItem(
+      id: 'notif-004',
+      title: 'Promo Spesial UMKM',
+      message:
+          'Dapatkan penawaran spesial untuk membantu '
+          'mengembangkan bisnis UMKM melalui layanan MikroHub.',
+      createdAt: now.subtract(const Duration(hours: 5)),
+      icon: Icons.discount_rounded,
+      iconColor: Colors.deepOrange,
+      category: 'Promo',
+    ),
+    NotificationItem(
+      id: 'notif-005',
+      title: 'Pesanan Berhasil Dibuat',
+      message:
+          'Pesanan layanan digital kamu berhasil dibuat. '
+          'Silakan periksa halaman aktivitas untuk melihat '
+          'detail pesanan.',
+      createdAt: now.subtract(const Duration(days: 1, hours: 2)),
+      icon: Icons.shopping_bag_rounded,
+      iconColor: Colors.green,
+      category: 'Pesanan',
+    ),
+    NotificationItem(
+      id: 'notif-006',
+      title: 'Pembayaran Berhasil',
+      message:
+          'Pembayaran transaksi kamu telah berhasil diproses. '
+          'Terima kasih telah menggunakan layanan MikroHub.',
+      createdAt: now.subtract(const Duration(days: 1, hours: 4)),
+      icon: Icons.payments_rounded,
+      iconColor: Colors.teal,
+      category: 'Pembayaran',
+    ),
+    NotificationItem(
+      id: 'notif-007',
+      title: 'Informasi Layanan',
+      message:
+          'Temukan berbagai layanan digital terbaru '
+          'yang dapat membantu mengembangkan bisnismu.',
+      createdAt: now.subtract(const Duration(days: 1, hours: 6)),
+      icon: Icons.info_outline_rounded,
+      iconColor: Colors.blue,
+      category: 'Informasi',
+      isRead: true,
+    ),
+    NotificationItem(
+      id: 'notif-008',
+      title: 'Layanan Baru Tersedia',
+      message:
+          'MikroHub menghadirkan layanan digital terbaru '
+          'untuk membantu kebutuhan dan perkembangan bisnis kamu.',
+      createdAt: now.subtract(const Duration(days: 2)),
+      icon: Icons.apps_rounded,
+      iconColor: Colors.blue,
+      category: 'Layanan',
+      isRead: true,
+    ),
+    NotificationItem(
+      id: 'notif-009',
+      title: 'Tips Mengembangkan UMKM',
+      message:
+          'Pelajari tips sederhana untuk meningkatkan '
+          'jangkauan pemasaran bisnis UMKM.',
+      createdAt: now.subtract(const Duration(days: 3)),
+      icon: Icons.lightbulb_outline_rounded,
+      iconColor: Colors.amber,
+      category: 'Artikel',
+      isRead: true,
+    ),
+    NotificationItem(
+      id: 'notif-010',
+      title: 'Selamat Datang di MikroHub!',
+      message:
+          'Terima kasih telah bergabung dengan MikroHub. '
+          'Temukan berbagai layanan digital dan promo '
+          'menarik untuk kebutuhan bisnis kamu.',
+      createdAt: now.subtract(const Duration(days: 4)),
+      icon: Icons.waving_hand_rounded,
+      iconColor: Colors.orange,
+      category: 'Informasi',
+      isRead: true,
+    ),
+    NotificationItem(
+      id: 'notif-011',
+      title: 'Informasi Pemeliharaan Sistem',
+      message:
+          'Kami melakukan peningkatan sistem untuk '
+          'memberikan pengalaman penggunaan aplikasi '
+          'yang lebih baik.',
+      createdAt: now.subtract(const Duration(days: 8)),
+      icon: Icons.settings_rounded,
+      iconColor: Colors.blueGrey,
+      category: 'Informasi',
+      isRead: true,
+    ),
+  ];
 }
 
 // =====================================================
@@ -44,177 +203,29 @@ class NotificationCenter extends ChangeNotifier {
 
   static final NotificationCenter instance = NotificationCenter._();
 
-  final List<NotificationItem> notifications = [
-    // VOUCHER
-    NotificationItem(
-      title: 'Voucher Baru!',
-      message:
-          'Dapatkan diskon menarik untuk layanan UMKM. '
-          'Gunakan voucher yang tersedia sebelum masa '
-          'berlakunya habis.',
-      time: '5 menit lalu',
-      icon: Icons.local_offer_rounded,
-      iconColor: Colors.orange,
-      category: 'Voucher',
-    ),
+  final List<NotificationItem> _notifications = _createInitialNotifications();
 
-    NotificationItem(
-      title: 'Voucher Diskon 20%',
-      message:
-          'Nikmati potongan harga 20% untuk penggunaan '
-          'layanan digital MikroHub. Segera gunakan voucher '
-          'sebelum masa berlaku berakhir.',
-      time: '3 jam lalu',
-      icon: Icons.confirmation_number_rounded,
-      iconColor: Colors.deepPurple,
-      category: 'Voucher',
-    ),
+  List<NotificationItem> get notifications => List.unmodifiable(_notifications);
 
-    // PROMO
-    NotificationItem(
-      title: 'Promo MikroHub',
-      message:
-          'Ada penawaran menarik untuk kebutuhan bisnismu. '
-          'Jangan lewatkan promo terbaru dari MikroHub.',
-      time: '1 jam lalu',
-      icon: Icons.campaign_rounded,
-      iconColor: notificationPrimary,
-      category: 'Promo',
-    ),
+  int get unreadCount => _notifications.where((item) => !item.isRead).length;
 
-    NotificationItem(
-      title: 'Promo Spesial UMKM',
-      message:
-          'Dapatkan penawaran spesial untuk membantu '
-          'mengembangkan bisnis UMKM melalui layanan MikroHub.',
-      time: '5 jam lalu',
-      icon: Icons.discount_rounded,
-      iconColor: Colors.deepOrange,
-      category: 'Promo',
-    ),
-
-    // PESANAN
-    NotificationItem(
-      title: 'Pesanan Berhasil Dibuat',
-      message:
-          'Pesanan layanan digital kamu berhasil dibuat. '
-          'Silakan periksa halaman aktivitas untuk melihat '
-          'detail pesanan.',
-      time: 'Kemarin',
-      icon: Icons.shopping_bag_rounded,
-      iconColor: Colors.green,
-      category: 'Pesanan',
-    ),
-
-    // PEMBAYARAN
-    NotificationItem(
-      title: 'Pembayaran Berhasil',
-      message:
-          'Pembayaran transaksi kamu telah berhasil diproses. '
-          'Terima kasih telah menggunakan layanan MikroHub.',
-      time: 'Kemarin',
-      icon: Icons.payments_rounded,
-      iconColor: Colors.teal,
-      category: 'Pembayaran',
-    ),
-
-    // INFORMASI LAYANAN
-    NotificationItem(
-      title: 'Informasi Layanan',
-      message:
-          'Temukan berbagai layanan digital terbaru '
-          'yang dapat membantu mengembangkan bisnismu.',
-      time: 'Kemarin',
-      icon: Icons.info_outline_rounded,
-      iconColor: Colors.blue,
-      category: 'Informasi',
-      isRead: true,
-    ),
-
-    NotificationItem(
-      title: 'Layanan Baru Tersedia',
-      message:
-          'MikroHub menghadirkan layanan digital terbaru '
-          'untuk membantu kebutuhan dan perkembangan bisnis kamu.',
-      time: '2 hari lalu',
-      icon: Icons.apps_rounded,
-      iconColor: Colors.blue,
-      category: 'Layanan',
-      isRead: true,
-    ),
-
-    // ARTIKEL
-    NotificationItem(
-      title: 'Tips Mengembangkan UMKM',
-      message:
-          'Pelajari tips sederhana untuk meningkatkan '
-          'jangkauan pemasaran bisnis UMKM.',
-      time: '2 hari lalu',
-      icon: Icons.lightbulb_outline_rounded,
-      iconColor: Colors.amber,
-      category: 'Artikel',
-      isRead: true,
-    ),
-
-    NotificationItem(
-      title: 'Tips Bisnis Mingguan',
-      message:
-          'Pelajari strategi pemasaran digital sederhana '
-          'untuk meningkatkan jangkauan dan peluang '
-          'penjualan bisnismu.',
-      time: '3 hari lalu',
-      icon: Icons.lightbulb_rounded,
-      iconColor: Colors.amber,
-      category: 'Artikel',
-      isRead: true,
-    ),
-
-    // INFORMASI UMUM
-    NotificationItem(
-      title: 'Selamat Datang di MikroHub!',
-      message:
-          'Terima kasih telah bergabung dengan MikroHub. '
-          'Temukan berbagai layanan digital dan promo '
-          'menarik untuk kebutuhan bisnis kamu.',
-      time: '4 hari lalu',
-      icon: Icons.waving_hand_rounded,
-      iconColor: Colors.orange,
-      category: 'Informasi',
-      isRead: true,
-    ),
-
-    NotificationItem(
-      title: 'Informasi Pemeliharaan Sistem',
-      message:
-          'Kami melakukan peningkatan sistem untuk '
-          'memberikan pengalaman penggunaan aplikasi '
-          'yang lebih baik.',
-      time: '5 hari lalu',
-      icon: Icons.settings_rounded,
-      iconColor: Colors.blueGrey,
-      category: 'Informasi',
-      isRead: true,
-    ),
-  ];
-
-  // JUMLAH NOTIFIKASI BELUM DIBACA
-  int get unreadCount {
-    return notifications.where((item) => !item.isRead).length;
-  }
-
-  // TANDAI SATU NOTIFIKASI SUDAH DIBACA
+  // Tandai satu notifikasi sudah dibaca.
   void markAsRead(NotificationItem item) {
-    if (item.isRead) return;
+    final index = _notifications.indexWhere(
+      (notification) => notification.id == item.id,
+    );
 
-    item.isRead = true;
+    if (index == -1 || _notifications[index].isRead) return;
+
+    _notifications[index].isRead = true;
     notifyListeners();
   }
 
-  // TANDAI SEMUA NOTIFIKASI SUDAH DIBACA
+  // Tandai semua notifikasi sudah dibaca.
   void markAllAsRead() {
     bool hasChanges = false;
 
-    for (final item in notifications) {
+    for (final item in _notifications) {
       if (!item.isRead) {
         item.isRead = true;
         hasChanges = true;
@@ -226,9 +237,31 @@ class NotificationCenter extends ChangeNotifier {
     }
   }
 
-  // TAMBAH NOTIFIKASI BARU
+  // Hapus satu notifikasi.
+  void removeNotification(String id) {
+    final previousLength = _notifications.length;
+
+    _notifications.removeWhere((item) => item.id == id);
+
+    if (_notifications.length != previousLength) {
+      notifyListeners();
+    }
+  }
+
+  // Hapus semua notifikasi.
+  void clearAllNotifications() {
+    if (_notifications.isEmpty) return;
+
+    _notifications.clear();
+    notifyListeners();
+  }
+
+  // Tambahkan notifikasi baru.
   void addNotification(NotificationItem item) {
-    notifications.insert(0, item);
+    _notifications.add(item);
+
+    _notifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
     notifyListeners();
   }
 }
@@ -248,18 +281,14 @@ class NotificationBell extends StatelessWidget {
         final count = NotificationCenter.instance.unreadCount;
 
         return Semantics(
-          label: count > 0
-              ? '$count notifikasi belum dibaca'
-              : 'Tidak ada notifikasi baru',
+          label: '$count notifikasi belum dibaca',
           button: true,
           child: IconButton(
             tooltip: 'Notifikasi',
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const NotificationPage(),
-                ),
+                MaterialPageRoute(builder: (_) => const NotificationPage()),
               );
             },
             icon: Stack(
@@ -270,21 +299,19 @@ class NotificationBell extends StatelessWidget {
                   size: 30,
                   color: notificationText,
                 ),
-
-                // BADGE MERAH DI KANAN ATAS LONCENG
                 if (count > 0)
                   Positioned(
                     top: -9,
                     right: -9,
                     child: Container(
                       constraints: const BoxConstraints(
-                        minWidth: 22,
-                        minHeight: 22,
+                        minWidth: 21,
+                        minHeight: 21,
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFF3030),
+                        color: const Color(0xFFE53935),
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 1.5),
                       ),
@@ -308,133 +335,161 @@ class NotificationBell extends StatelessWidget {
 }
 
 // =====================================================
-// NOTIFICATION PAGE - DAFTAR NOTIFIKASI
+// NOTIFICATION PAGE
 // =====================================================
 
 class NotificationPage extends StatelessWidget {
   const NotificationPage({super.key});
 
+  String _getDateGroup(DateTime date) {
+    final now = DateTime.now();
+
+    final today = DateTime(now.year, now.month, now.day);
+    final notificationDate = DateTime(date.year, date.month, date.day);
+
+    final difference = today.difference(notificationDate).inDays;
+
+    if (difference == 0) return 'Hari Ini';
+    if (difference == 1) return 'Kemarin';
+    if (difference < 7 && difference > 1) return 'Minggu Ini';
+
+    return 'Sebelumnya';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: notificationBackground,
-
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
-        centerTitle: false,
-
+        title: const Text(
+          'Notifikasi',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: notificationText,
+          ),
+        ),
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
             size: 19,
             color: notificationText,
           ),
-          onPressed: () {
-            Navigator.pop(context);
-          },
+          onPressed: () => Navigator.pop(context),
         ),
-
-        title: const Text(
-          'Notifikasi',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: notificationText,
-          ),
-        ),
-
         actions: [
           AnimatedBuilder(
             animation: NotificationCenter.instance,
             builder: (context, child) {
-              final count = NotificationCenter.instance.unreadCount;
+              final center = NotificationCenter.instance;
 
-              if (count == 0) {
-                return const SizedBox.shrink();
-              }
-
-              return TextButton(
-                onPressed: () {
-                  NotificationCenter.instance.markAllAsRead();
-
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Semua notifikasi sudah dibaca.'),
-                      duration: Duration(seconds: 2),
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (center.unreadCount > 0)
+                    TextButton(
+                      onPressed: center.markAllAsRead,
+                      child: const Text(
+                        'Baca Semua',
+                        style: TextStyle(
+                          color: notificationPrimary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                  );
-                },
-                child: const Text(
-                  'Baca Semua',
-                  style: TextStyle(
-                    color: notificationPrimary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                  if (center.notifications.isNotEmpty)
+                    IconButton(
+                      tooltip: 'Hapus semua notifikasi',
+                      onPressed: center.clearAllNotifications,
+                      icon: const Icon(
+                        Icons.delete_sweep_outlined,
+                        color: notificationSecondary,
+                      ),
+                    ),
+                ],
               );
             },
           ),
-          const SizedBox(width: 8),
         ],
       ),
-
       body: SafeArea(
         child: AnimatedBuilder(
           animation: NotificationCenter.instance,
           builder: (context, child) {
-            final notifications = NotificationCenter.instance.notifications;
+            final center = NotificationCenter.instance;
+            final notifications = center.notifications;
 
-            final unreadCount = NotificationCenter.instance.unreadCount;
-
-            // EMPTY STATE
             if (notifications.isEmpty) {
               return _buildEmptyState();
             }
 
+            // Urutkan notifikasi berdasarkan waktu terbaru.
+            final sortedNotifications = [...notifications]
+              ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+            // Kelompokkan berdasarkan waktu.
+            final Map<String, List<NotificationItem>> grouped = {};
+
+            for (final item in sortedNotifications) {
+              final group = _getDateGroup(item.createdAt);
+
+              grouped.putIfAbsent(group, () => []);
+              grouped[group]!.add(item);
+            }
+
+            const groupOrder = [
+              'Hari Ini',
+              'Kemarin',
+              'Minggu Ini',
+              'Sebelumnya',
+            ];
+
             return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // INFORMASI NOTIFIKASI
+                // RINGKASAN NOTIFIKASI
                 Container(
                   width: double.infinity,
                   color: Colors.white,
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 15),
                   child: Row(
                     children: [
                       const Icon(
                         Icons.notifications_active_outlined,
-                        size: 17,
                         color: notificationPrimary,
+                        size: 19,
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        unreadCount > 0
-                            ? '$unreadCount notifikasi belum dibaca'
-                            : 'Semua notifikasi sudah dibaca',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: notificationSecondary,
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          '${center.unreadCount} belum dibaca'
+                          ' • ${notifications.length} total notifikasi',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: notificationSecondary,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
 
-                const SizedBox(height: 10),
-
-                // LIST NOTIFIKASI
                 Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                    itemCount: notifications.length,
-                    itemBuilder: (context, index) {
-                      final item = notifications[index];
-
-                      return _buildNotificationCard(context, item);
-                    },
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                    children: [
+                      for (final group in groupOrder)
+                        if (grouped.containsKey(group)) ...[
+                          _buildGroupHeader(group, grouped[group]!.length),
+                          const SizedBox(height: 9),
+                          for (final item in grouped[group]!)
+                            _buildNotificationCard(context, item),
+                          const SizedBox(height: 13),
+                        ],
+                    ],
                   ),
                 ),
               ],
@@ -446,135 +501,213 @@ class NotificationPage extends StatelessWidget {
   }
 
   // ===================================================
+  // GROUP HEADER
+  // ===================================================
+
+  Widget _buildGroupHeader(String title, int count) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 3, right: 3, top: 5),
+      child: Row(
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: notificationText,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: notificationLight,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              '$count',
+              style: const TextStyle(
+                fontSize: 10,
+                color: notificationText,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===================================================
   // NOTIFICATION CARD
   // ===================================================
 
   Widget _buildNotificationCard(BuildContext context, NotificationItem item) {
-    return Card(
-      elevation: 0,
-      color: item.isRead ? Colors.white : const Color(0xFFEAF9F9),
-      margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: item.isRead ? const Color(0xFFEEEEEE) : notificationLight,
-          width: 1,
+    return Dismissible(
+      key: ValueKey(item.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        margin: const EdgeInsets.only(bottom: 9),
+        padding: const EdgeInsets.only(right: 20),
+        alignment: Alignment.centerRight,
+        decoration: BoxDecoration(
+          color: const Color(0xFFE85D5D),
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.delete_outline_rounded, color: Colors.white, size: 24),
+            SizedBox(height: 4),
+            Text(
+              'Hapus',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+      onDismissed: (_) {
+        NotificationCenter.instance.removeNotification(item.id);
+      },
+      child: Card(
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: 9),
+        color: item.isRead ? Colors.white : const Color(0xFFEAF9F9),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(13),
+          side: BorderSide(
+            color: item.isRead ? const Color(0xFFEEEEEE) : notificationLight,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(13),
+          onTap: () {
+            NotificationCenter.instance.markAsRead(item);
 
-        // LANGSUNG PINDAH KE HALAMAN DETAIL
-        onTap: () {
-          NotificationCenter.instance.markAsRead(item);
-
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (context) {
-                return NotificationDetailPage(notification: item);
-              },
-            ),
-          );
-        },
-
-        child: Padding(
-          padding: const EdgeInsets.all(13),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ICON NOTIFIKASI
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: item.iconColor.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(item.icon, color: item.iconColor, size: 22),
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => NotificationDetailPage(notification: item),
               ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ICON
+                Container(
+                  width: 43,
+                  height: 43,
+                  decoration: BoxDecoration(
+                    color: item.iconColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(item.icon, color: item.iconColor, size: 22),
+                ),
+                const SizedBox(width: 11),
 
-              const SizedBox(width: 12),
-
-              // KONTEN NOTIFIKASI
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.title,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: item.isRead
-                                  ? FontWeight.w500
-                                  : FontWeight.w700,
-                              color: notificationText,
+                // KONTEN
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.title,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: item.isRead
+                                    ? FontWeight.w500
+                                    : FontWeight.w700,
+                                color: notificationText,
+                              ),
                             ),
                           ),
-                        ),
-
-                        // TITIK NOTIFIKASI BELUM DIBACA
-                        if (!item.isRead)
-                          Container(
-                            width: 9,
-                            height: 9,
-                            decoration: const BoxDecoration(
-                              color: notificationPrimary,
-                              shape: BoxShape.circle,
+                          if (!item.isRead)
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: notificationPrimary,
+                                shape: BoxShape.circle,
+                              ),
                             ),
-                          ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 5),
-
-                    Text(
-                      item.message,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        height: 1.4,
-                        color: notificationSecondary,
+                        ],
                       ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          item.time,
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: notificationSecondary,
-                          ),
+                      const SizedBox(height: 5),
+                      Text(
+                        item.message,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          height: 1.4,
+                          color: notificationSecondary,
                         ),
-                        Text(
-                          item.category,
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: notificationPrimary,
-                            fontWeight: FontWeight.w600,
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Text(
+                            item.time,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: notificationSecondary,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                          const SizedBox(width: 9),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: notificationLight.withOpacity(0.65),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              item.category,
+                              style: const TextStyle(
+                                fontSize: 9,
+                                color: notificationText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
 
-              const SizedBox(width: 5),
-
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: notificationSecondary,
-                size: 19,
-              ),
-            ],
+                // TOMBOL HAPUS SATU NOTIFIKASI
+                IconButton(
+                  tooltip: 'Hapus notifikasi',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  padding: EdgeInsets.zero,
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    size: 19,
+                    color: notificationSecondary,
+                  ),
+                  onPressed: () {
+                    NotificationCenter.instance.removeNotification(item.id);
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -605,21 +738,18 @@ class NotificationPage extends StatelessWidget {
                 size: 55,
               ),
             ),
-
             const SizedBox(height: 22),
-
             const Text(
               'Belum Ada Notifikasi',
               style: TextStyle(
                 fontSize: 17,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
                 color: notificationText,
               ),
             ),
-
             const SizedBox(height: 8),
-
             const Text(
+              'Semua notifikasi sudah dibersihkan. '
               'Informasi promo, voucher, dan aktivitas '
               'terbaru akan muncul di sini.',
               textAlign: TextAlign.center,
@@ -637,7 +767,7 @@ class NotificationPage extends StatelessWidget {
 }
 
 // =====================================================
-// NOTIFICATION DETAIL PAGE - HALAMAN TERPISAH
+// NOTIFICATION DETAIL PAGE
 // =====================================================
 
 class NotificationDetailPage extends StatelessWidget {
@@ -645,27 +775,21 @@ class NotificationDetailPage extends StatelessWidget {
 
   const NotificationDetailPage({super.key, required this.notification});
 
+  String _formatDate(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+
+    return '$day/$month/${date.year}';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: notificationBackground,
-
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
-
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 19,
-            color: notificationText,
-          ),
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
-
         title: const Text(
           'Detail Notifikasi',
           style: TextStyle(
@@ -674,8 +798,28 @@ class NotificationDetailPage extends StatelessWidget {
             color: notificationText,
           ),
         ),
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 19,
+            color: notificationText,
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Hapus notifikasi',
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              color: notificationSecondary,
+            ),
+            onPressed: () {
+              NotificationCenter.instance.removeNotification(notification.id);
+              Navigator.pop(context);
+            },
+          ),
+        ],
       ),
-
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -701,7 +845,7 @@ class NotificationDetailPage extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 30),
+              const SizedBox(height: 28),
 
               // KATEGORI
               Container(
@@ -717,7 +861,7 @@ class NotificationDetailPage extends StatelessWidget {
                   notification.category,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF388E92),
+                    color: notificationText,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -753,16 +897,21 @@ class NotificationDetailPage extends StatelessWidget {
                       color: notificationSecondary,
                     ),
                   ),
+                  const SizedBox(width: 10),
+                  Text(
+                    _formatDate(notification.createdAt),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: notificationSecondary,
+                    ),
+                  ),
                 ],
               ),
 
               const SizedBox(height: 22),
-
               const Divider(color: Color(0xFFEEEEEE)),
-
               const SizedBox(height: 22),
 
-              // ISI NOTIFIKASI
               const Text(
                 'Informasi Notifikasi',
                 style: TextStyle(
@@ -785,7 +934,7 @@ class NotificationDetailPage extends StatelessWidget {
 
               const SizedBox(height: 30),
 
-              // STATUS SUDAH DIBACA
+              // STATUS DIBACA
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
