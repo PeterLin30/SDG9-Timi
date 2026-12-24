@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import 'category_services_page.dart' show categoryServiceProviders;
 import 'home_page.dart' show primaryColor, lightCyan, textColor;
+import 'mobile_services_page.dart' show sampleMobileServices;
 
 const Color _tealDark = Color(0xFF397E82);
 const Color _pageBg = Color(0xFFF5F7FA);
@@ -128,32 +130,22 @@ class ForumStore extends ChangeNotifier {
 
   // ---------- Ulasan vendor (dipakai halaman detail vendor) ----------
 
-  final Set<String> _registeredVendors = {};
-
   static String _norm(String s) => s.trim().toLowerCase();
 
-  /// Daftarkan nama vendor/penyedia layanan agar muncul sebagai saran
-  /// saat menulis review di forum.
-  void registerVendors(Iterable<String> names) {
-    _registeredVendors.addAll(
-      names.map((n) => n.trim()).where((n) => n.isNotEmpty),
-    );
-  }
+  /// Semua toko yang terdaftar di halaman layanan (tanpa duplikat).
+  /// Review vendor hanya boleh ditujukan ke toko dalam daftar ini.
+  late final List<String> vendorNames = <String>{
+    ...sampleMobileServices.map((s) => s.provider),
+    ...categoryServiceProviders,
+  }.toList()
+    ..sort();
 
-  List<String> get vendorNames {
-    final map = <String, String>{};
-    for (final n in _registeredVendors) {
-      map[_norm(n)] = n;
+  /// Nama resmi toko yang cocok dengan [input], atau null jika tidak terdaftar.
+  String? registeredVendor(String input) {
+    for (final name in vendorNames) {
+      if (_norm(name) == _norm(input)) return name;
     }
-    for (final p in _posts) {
-      final v = p.vendorName;
-      if (p.category == ForumCategory.review &&
-          v != null &&
-          v.trim().isNotEmpty) {
-        map.putIfAbsent(_norm(v), () => v.trim());
-      }
-    }
-    return map.values.toList()..sort();
+    return null;
   }
 
   List<ForumPost> reviewsFor(String vendorName) {
@@ -195,6 +187,26 @@ class ForumStore extends ChangeNotifier {
     final now = DateTime.now();
     return [
       ForumPost(
+        id: 'p0',
+        title: 'Bagaimana cara menentukan harga jual produk UMKM?',
+        body:
+            'Saya baru mulai jualan kue kering. Biaya bahan dan kemasan '
+            'sudah dihitung, tapi bingung menentukan margin yang wajar '
+            'supaya tetap kompetitif.',
+        category: ForumCategory.pengalaman,
+        author: 'Pengguna MikroHub',
+        createdAt: now.subtract(const Duration(minutes: 40)),
+        isMine: true,
+        likes: 2,
+        comments: [
+          ForumComment(
+            author: 'Rina Snack',
+            text: 'Coba hitung juga biaya operasional dan waktu produksi.',
+            createdAt: now.subtract(const Duration(minutes: 20)),
+          ),
+        ],
+      ),
+      ForumPost(
         id: 'p1',
         title: 'Cari partner percetakan kemasan di Medan',
         body:
@@ -216,7 +228,7 @@ class ForumStore extends ChangeNotifier {
       ),
       ForumPost(
         id: 'p2',
-        title: 'Pengalaman bikin website toko lewat MikroHub',
+        title: 'Pengalaman bikin website toko di WebKita Studio',
         body:
             'Awalnya ragu karena belum paham teknis. Ternyata prosesnya '
             'dipandu dari awal, revisi cepat, dan hasilnya sesuai brand. '
@@ -224,7 +236,7 @@ class ForumStore extends ChangeNotifier {
         category: ForumCategory.review,
         author: 'Dewi Batik',
         createdAt: now.subtract(const Duration(hours: 6)),
-        vendorName: 'Tim Web MikroHub',
+        vendorName: 'WebKita Studio',
         rating: 5,
         likes: 21,
         comments: [
@@ -262,7 +274,7 @@ class ForumStore extends ChangeNotifier {
         category: ForumCategory.review,
         author: 'Sari Cookies',
         createdAt: now.subtract(const Duration(days: 2)),
-        vendorName: 'Desain Kilat Studio',
+        vendorName: 'RuangDesain Digital',
         rating: 3,
         likes: 5,
       ),
@@ -304,17 +316,22 @@ class _ForumPageState extends State<ForumPage> {
   final ForumStore _store = ForumStore.instance;
   final TextEditingController _searchController = TextEditingController();
 
-  ForumCategory? _selectedCategory; // null = Semua
+  ForumCategory? _selectedCategory;
   String _query = '';
+  bool _showMine = false;
 
   @override
   void initState() {
     super.initState();
     _selectedCategory = widget.initialCategory;
+    _store.addListener(_refresh);
   }
+
+  void _refresh() => setState(() {});
 
   @override
   void dispose() {
+    _store.removeListener(_refresh);
     _searchController.dispose();
     super.dispose();
   }
@@ -334,7 +351,8 @@ class _ForumPageState extends State<ForumPage> {
           widget.vendorName == null ||
           (post.vendorName?.trim().toLowerCase() ==
               widget.vendorName!.trim().toLowerCase());
-      return matchCategory && matchQuery && matchVendor;
+      final matchMine = !_showMine || post.isMine;
+      return matchCategory && matchQuery && matchVendor && matchMine;
     }).toList();
   }
 
@@ -348,14 +366,13 @@ class _ForumPageState extends State<ForumPage> {
         ),
       ),
     );
+    if (mounted) setState(() {});
   }
 
   Future<void> _openEdit(ForumPost post) async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => CreatePostPage(existingPost: post),
-      ),
+      MaterialPageRoute(builder: (_) => CreatePostPage(existingPost: post)),
     );
   }
 
@@ -368,42 +385,59 @@ class _ForumPageState extends State<ForumPage> {
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
+        bottom: widget.vendorName == null
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(42),
+                child: Row(
+                  children: [
+                    Expanded(child: _buildTopTab('Semua Diskusi', false)),
+                    Expanded(
+                      child: _buildTopTab(
+                        'Diskusi Saya (${_store.posts.where((p) => p.isMine).length})',
+                        true,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : null,
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openCreate,
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
-        icon: const Icon(Icons.edit_rounded),
+        elevation: 4,
+        icon: const Icon(Icons.edit_rounded, size: 18),
         label: Text(widget.vendorName == null ? 'Buat Post' : 'Tulis Ulasan'),
       ),
       body: Column(
         children: [
-          // Search + filter
           Container(
             color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
             child: Column(
               children: [
                 TextField(
                   controller: _searchController,
                   onChanged: (value) => setState(() => _query = value),
-                  style: const TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: 13),
                   decoration: InputDecoration(
                     hintText: 'Cari topik, vendor, atau kota...',
-                    hintStyle: const TextStyle(fontSize: 13),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 22),
+                    hintStyle: const TextStyle(fontSize: 12),
+                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 20),
+                            icon: const Icon(Icons.close_rounded, size: 18),
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _query = '');
                             },
                           ),
                     isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     filled: true,
-                    fillColor: lightCyan.withValues(alpha: 0.5),
+                    fillColor: const Color(0xFFE7F7F7),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide.none,
@@ -422,85 +456,84 @@ class _ForumPageState extends State<ForumPage> {
                       color: lightCyan,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Row(
+                    child: Text(
+                      _store.averageRatingFor(widget.vendorName!) == null
+                          ? '${widget.vendorName}\nBelum ada ulasan di forum'
+                          : '${widget.vendorName}\n★ ${_store.averageRatingFor(widget.vendorName!)!.toStringAsFixed(1)} · ${_store.reviewsFor(widget.vendorName!).length} ulasan di forum',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _tealDark,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 32,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
                       children: [
-                        const Icon(
-                          Icons.storefront_rounded,
-                          size: 18,
-                          color: _tealDark,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Diskusi & pengalaman tentang ${widget.vendorName}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: _tealDark,
-                            ),
-                          ),
+                        _buildChip(label: 'Semua', category: null),
+                        ...ForumCategory.values.map(
+                          (c) => _buildChip(label: c.label, category: c),
                         ),
                       ],
                     ),
                   ),
-                ] else ...[
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 34,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      _buildChip(label: 'Semua', category: null),
-                      ...ForumCategory.values.map(
-                        (c) => _buildChip(label: c.label, category: c),
-                      ),
-                    ],
-                  ),
-                ),
                 ],
               ],
             ),
           ),
-
-          // Daftar post
           Expanded(
             child: ListenableBuilder(
               listenable: _store,
               builder: (context, _) {
                 final posts = _filteredPosts;
+                if (posts.isEmpty) return const _EmptyState();
 
-                if (posts.isEmpty) {
-                  return const _EmptyState();
-                }
-
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
-                  itemCount: posts.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final post = posts[index];
-                    return _PostCard(
-                      post: post,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ForumDetailPage(post: post),
-                          ),
-                        );
-                      },
-                      onLike: () => _store.toggleLike(post),
-                      onEdit: post.isMine
-                          ? () => _openEdit(post)
-                          : null,
-                      onDelete: post.isMine
-                          ? () => confirmDeletePost(context, post)
-                          : null,
-                    );
-                  },
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
+                      child: Text(
+                        '${posts.length} diskusi · terbaru di atas',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF777D80),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 90),
+                        itemCount: posts.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final post = posts[index];
+                          return _PostCard(
+                            post: post,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => ForumDetailPage(post: post),
+                                ),
+                              );
+                            },
+                            onLike: () => _store.toggleLike(post),
+                            onEdit: post.isMine ? () => _openEdit(post) : null,
+                            onDelete: post.isMine
+                                ? () => confirmDeletePost(context, post)
+                                : null,
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
@@ -510,25 +543,93 @@ class _ForumPageState extends State<ForumPage> {
     );
   }
 
+  Widget _buildTopTab(String label, bool mineTab) {
+    final selected = _showMine == mineTab;
+    return InkWell(
+      onTap: () => setState(() => _showMine = mineTab),
+      child: Container(
+        height: 42,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? Colors.white : Colors.transparent,
+              width: 2,
+            ),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? Colors.white : Colors.white70,
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildChip({required String label, required ForumCategory? category}) {
     final selected = _selectedCategory == category;
-
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.only(right: 7),
       child: ChoiceChip(
         label: Text(label),
         selected: selected,
         onSelected: (_) => setState(() => _selectedCategory = category),
         showCheckmark: false,
         labelStyle: TextStyle(
-          fontSize: 12,
+          fontSize: 10.5,
           color: selected ? Colors.white : textColor,
         ),
         selectedColor: primaryColor,
         backgroundColor: Colors.white,
         side: BorderSide(color: selected ? primaryColor : lightCyan),
         visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 3),
       ),
+    );
+  }
+}
+
+/// Tombol untuk membuka review sebuah toko di forum.
+class VendorReviewButton extends StatelessWidget {
+  final String vendorName;
+
+  const VendorReviewButton({super.key, required this.vendorName});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = ForumStore.instance;
+
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final count = store.reviewsFor(vendorName).length;
+        return SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ForumPage(vendorName: vendorName),
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _tealDark,
+              side: const BorderSide(color: _tealDark),
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(vertical: 10),
+            ),
+            icon: const Icon(Icons.rate_review_outlined, size: 18),
+            label: Text(
+              'Lihat Review Vendor ($count)',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -588,53 +689,108 @@ class _PostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final categoryColor = post.category == ForumCategory.review
+        ? const Color(0xFF9A6500)
+        : post.category == ForumCategory.kolaborasi
+            ? const Color(0xFF6550A6)
+            : _tealDark;
+    final categoryBackground = post.category == ForumCategory.review
+        ? const Color(0xFFFFF2D8)
+        : post.category == ForumCategory.kolaborasi
+            ? const Color(0xFFF0ECFF)
+            : const Color(0xFFE2F5F4);
+
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(10),
+      color: post.isMine ? const Color(0xFFF2FBFA) : Colors.white,
+      borderRadius: BorderRadius.circular(11),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(11),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(
+              color: post.isMine ? primaryColor : const Color(0xFFE7E9EB),
+              width: post.isMine ? 1.2 : 0.8,
+            ),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  _CategoryBadge(category: post.category),
-                  if (post.isEdited) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF0F1F2),
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.edit_outlined, size: 11, color: Colors.grey),
-                          SizedBox(width: 3),
-                          Text(
-                            'Diedit',
-                            style: TextStyle(fontSize: 10, color: Colors.grey),
-                          ),
-                        ],
+                  CircleAvatar(
+                    radius: 15,
+                    backgroundColor: post.isMine ? _tealDark : lightCyan,
+                    child: Text(
+                      post.author.isNotEmpty
+                          ? post.author[0].toUpperCase()
+                          : '?',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: post.isMine ? Colors.white : _tealDark,
                       ),
                     ),
-                  ],
-                  const Spacer(),
-                  Text(
-                    forumTimeAgo(post.createdAt),
-                    style: const TextStyle(fontSize: 11, color: Colors.grey),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                post.author,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: textColor,
+                                ),
+                              ),
+                            ),
+                            if (post.isMine) ...[
+                              const SizedBox(width: 5),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _tealDark,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Text(
+                                  'Anda',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          forumTimeAgo(post.createdAt),
+                          style: const TextStyle(
+                            fontSize: 9.5,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   if (onDelete != null)
                     SizedBox(
-                      width: 30,
-                      height: 22,
+                      width: 26,
+                      height: 26,
                       child: PopupMenuButton<String>(
                         padding: EdgeInsets.zero,
                         icon: const Icon(
@@ -646,137 +802,122 @@ class _PostCard extends StatelessWidget {
                           if (value == 'edit') onEdit?.call();
                           if (value == 'hapus') onDelete?.call();
                         },
-                        itemBuilder: (_) => [
-                          const PopupMenuItem(
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(
                             value: 'edit',
-                            child: Row(
-                              children: [
-                                Icon(Icons.edit_outlined, size: 20),
-                                SizedBox(width: 8),
-                                Text('Edit post'),
-                              ],
-                            ),
+                            child: Text('Edit post'),
                           ),
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'hapus',
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.delete_outline_rounded,
-                                  color: Colors.red,
-                                  size: 20,
-                                ),
-                                SizedBox(width: 8),
-                                Text(
-                                  'Hapus post',
-                                  style: TextStyle(color: Colors.red),
-                                ),
-                              ],
-                            ),
+                            child: Text('Hapus post'),
                           ),
                         ],
                       ),
                     ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 9),
               Text(
                 post.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 15,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: textColor,
                   height: 1.3,
                 ),
               ),
-              if (post.category == ForumCategory.review &&
-                  post.vendorName != null) ...[
-                const SizedBox(height: 6),
-                _VendorLine(post: post),
-              ],
-              if (post.category == ForumCategory.kolaborasi &&
-                  post.city != null) ...[
-                const SizedBox(height: 6),
-                _CityTag(city: post.city!),
-              ],
-              const SizedBox(height: 8),
+              const SizedBox(height: 7),
+              Wrap(
+                spacing: 6,
+                runSpacing: 5,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: categoryBackground,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(post.category.icon, size: 11, color: categoryColor),
+                        const SizedBox(width: 4),
+                        Text(
+                          post.category.label,
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            color: categoryColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (post.category == ForumCategory.review &&
+                      post.vendorName != null) ...[
+                    _VendorLine(post: post),
+                  ],
+                  if (post.category == ForumCategory.kolaborasi &&
+                      post.city != null)
+                    _CityTag(city: post.city!),
+                ],
+              ),
+              const SizedBox(height: 7),
               Text(
                 post.body,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 12.5,
-                  color: Color(0xFF5F6368),
-                  height: 1.45,
+                  fontSize: 11.5,
+                  color: Color(0xFF666B70),
+                  height: 1.4,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 11,
-                    backgroundColor: lightCyan,
-                    child: Text(
-                      post.author.isNotEmpty
-                          ? post.author[0].toUpperCase()
-                          : '?',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: _tealDark,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      post.author,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: textColor),
-                    ),
-                  ),
                   InkWell(
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(18),
                     onTap: onLike,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 4,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            post.liked
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
-                            size: 18,
-                            color: post.liked ? Colors.redAccent : Colors.grey,
+                    child: Row(
+                      children: [
+                        Icon(
+                          post.liked
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          size: 17,
+                          color: post.liked ? Colors.redAccent : Colors.grey,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${post.likes} suka',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: Color(0xFF777D80),
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${post.likes}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 18),
                   const Icon(
                     Icons.chat_bubble_outline_rounded,
-                    size: 17,
+                    size: 15,
                     color: Colors.grey,
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    '${post.comments.length}',
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    '${post.comments.length} komentar',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: Color(0xFF777D80),
+                    ),
                   ),
                 ],
               ),
@@ -795,22 +936,33 @@ class _CategoryBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = category == ForumCategory.review
+        ? const Color(0xFF9A6500)
+        : category == ForumCategory.kolaborasi
+            ? const Color(0xFF6550A6)
+            : _tealDark;
+    final background = category == ForumCategory.review
+        ? const Color(0xFFFFF2D8)
+        : category == ForumCategory.kolaborasi
+            ? const Color(0xFFF0ECFF)
+            : const Color(0xFFE2F5F4);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: lightCyan,
+        color: background,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(category.icon, size: 13, color: _tealDark),
+          Icon(category.icon, size: 13, color: color),
           const SizedBox(width: 4),
           Text(
             category.label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
-              color: _tealDark,
+              color: color,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -828,19 +980,26 @@ class _VendorLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.storefront_rounded, size: 15, color: _tealDark),
-        const SizedBox(width: 4),
-        Flexible(
+        const Icon(Icons.storefront_rounded, size: 11, color: Color(0xFF666B70)),
+        const SizedBox(width: 3),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 105),
           child: Text(
             post.vendorName ?? '',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: _tealDark),
+            style: const TextStyle(fontSize: 9.5, color: Color(0xFF666B70)),
           ),
         ),
-        const SizedBox(width: 8),
-        ForumStarRow(rating: post.rating ?? 0, size: 14),
+        const SizedBox(width: 4),
+        ForumStarRow(rating: post.rating ?? 0, size: 11),
+        const SizedBox(width: 3),
+        Text(
+          '${post.rating ?? 0}/5',
+          style: const TextStyle(fontSize: 9.5, color: textColor),
+        ),
       ],
     );
   }
@@ -854,10 +1013,14 @@ class _CityTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.location_on_outlined, size: 15, color: _tealDark),
-        const SizedBox(width: 4),
-        Text(city, style: const TextStyle(fontSize: 12, color: _tealDark)),
+        const Icon(Icons.location_on_outlined, size: 11, color: Color(0xFF666B70)),
+        const SizedBox(width: 3),
+        Text(
+          city,
+          style: const TextStyle(fontSize: 9.5, color: Color(0xFF666B70)),
+        ),
       ],
     );
   }
@@ -1342,6 +1505,11 @@ class _CreatePostPageState extends State<CreatePostPage> {
     final isReview = _category == ForumCategory.review;
     final isCollab = _category == ForumCategory.kolaborasi;
 
+    // Simpan dengan penulisan nama toko yang resmi
+    final vendor = isReview
+        ? ForumStore.instance.registeredVendor(_vendorController.text)
+        : null;
+
     final existingPost = widget.existingPost;
     if (existingPost != null) {
       ForumStore.instance.updatePost(
@@ -1349,7 +1517,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
         title: _titleController.text.trim(),
         body: _bodyController.text.trim(),
         category: _category,
-        vendorName: isReview ? _vendorController.text.trim() : null,
+        vendorName: vendor,
         rating: isReview ? _rating : null,
         city: isCollab ? _cityController.text.trim() : null,
       );
@@ -1363,7 +1531,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
           author: ForumStore.currentUser,
           createdAt: DateTime.now(),
           isMine: true,
-          vendorName: isReview ? _vendorController.text.trim() : null,
+          vendorName: vendor,
           rating: isReview ? _rating : null,
           city: isCollab ? _cityController.text.trim() : null,
         ),
@@ -1398,29 +1566,28 @@ class _CreatePostPageState extends State<CreatePostPage> {
       );
     }
 
-    String? validate(String? v) =>
-        (v == null || v.trim().isEmpty) ? 'Nama vendor wajib diisi' : null;
+    final store = ForumStore.instance;
 
-    // Dibuka dari forum: ketik bebas, ada saran dari vendor yang dikenal
+    // Dibuka dari forum: cari lalu pilih toko yang terdaftar
     return Autocomplete<String>(
+      initialValue: TextEditingValue(text: _vendorController.text),
       optionsBuilder: (TextEditingValue value) {
         final q = value.text.trim().toLowerCase();
-        final names = ForumStore.instance.vendorNames;
-        if (q.isEmpty) return names;
-        return names.where((n) => n.toLowerCase().contains(q));
+        return store.vendorNames.where((n) => n.toLowerCase().contains(q));
       },
       onSelected: (selection) => _vendorController.text = selection,
       fieldViewBuilder: (context, textController, focusNode, onSubmit) {
         return TextFormField(
           controller: textController,
           focusNode: focusNode,
-          textCapitalization: TextCapitalization.words,
           onChanged: (v) => _vendorController.text = v,
           decoration: _decoration(
             'Nama vendor / jasa',
-            hint: 'Pilih dari saran atau ketik nama vendor',
+            hint: 'Cari dan pilih toko terdaftar',
           ),
-          validator: validate,
+          validator: (v) => store.registeredVendor(v ?? '') == null
+              ? 'Pilih toko yang terdaftar dari daftar'
+              : null,
         );
       },
     );
@@ -1428,31 +1595,145 @@ class _CreatePostPageState extends State<CreatePostPage> {
 
   InputDecoration _decoration(String label, {String? hint}) {
     return InputDecoration(
-      labelText: label,
-      hintText: hint,
+      hintText: hint ?? label,
+      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF62676B)),
       filled: true,
       fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: lightCyan),
+        borderSide: const BorderSide(color: Color(0xFFD8EEEE)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: lightCyan),
+        borderSide: const BorderSide(color: Color(0xFFD8EEEE)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: primaryColor, width: 1.5),
+        borderSide: const BorderSide(color: primaryColor, width: 1.4),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: Colors.redAccent),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(int number, String title) {
+    return Row(
+      children: [
+        Container(
+          width: 19,
+          height: 19,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: _tealDark,
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            '$number',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: textColor,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCategoryOption(ForumCategory category) {
+    final selected = _category == category;
+    final color = category == ForumCategory.review
+        ? const Color(0xFF9A6500)
+        : category == ForumCategory.kolaborasi
+            ? const Color(0xFF6550A6)
+            : _tealDark;
+    final background = category == ForumCategory.review
+        ? const Color(0xFFFFF2D8)
+        : category == ForumCategory.kolaborasi
+            ? const Color(0xFFF0ECFF)
+            : const Color(0xFFE2F5F4);
+
+    String description;
+    switch (category) {
+      case ForumCategory.pengalaman:
+        description = 'Bagikan cerita, tips, atau tanya jawab seputar usaha';
+      case ForumCategory.review:
+        description = 'Nilai vendor atau jasa yang pernah Anda pakai';
+      case ForumCategory.kolaborasi:
+        description = 'Cari mitra atau peluang kerja sama bisnis lokal';
+    }
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(9),
+      onTap: () => setState(() => _category = category),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected ? background : Colors.white,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+            color: selected ? color : const Color(0xFFDCEFEF),
+            width: selected ? 1.3 : 0.9,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(category.icon, color: color, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    category.label,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: textColor,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    description,
+                    style: const TextStyle(
+                      fontSize: 9.5,
+                      color: Color(0xFF74797D),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (selected)
+              Icon(Icons.check_circle_rounded, color: color, size: 18),
+          ],
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = widget.existingPost != null;
+    final isReview = _category == ForumCategory.review;
+    final isCollab = _category == ForumCategory.kolaborasi;
+
     return Scaffold(
       backgroundColor: _pageBg,
       appBar: AppBar(
-        title: Text(widget.existingPost == null ? 'Buat Post Baru' : 'Edit Post'),
+        title: Text(isEditing ? 'Edit Post' : 'Buat Post Baru'),
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -1460,60 +1741,46 @@ class _CreatePostPageState extends State<CreatePostPage> {
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(17, 16, 17, 24),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (widget.vendorName == null) ...[
-                const Text(
-                  'Kategori',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: textColor,
+                  _sectionTitle(1, 'Pilih jenis diskusi'),
+                  const SizedBox(height: 9),
+                  ...ForumCategory.values.map(
+                    (category) => Padding(
+                      padding: const EdgeInsets.only(bottom: 7),
+                      child: _buildCategoryOption(category),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: ForumCategory.values.map((c) {
-                    final selected = _category == c;
-                    return ChoiceChip(
-                      avatar: Icon(
-                        c.icon,
-                        size: 16,
-                        color: selected ? Colors.white : _tealDark,
-                      ),
-                      label: Text(c.label),
-                      selected: selected,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() => _category = c),
-                      labelStyle: TextStyle(
-                        fontSize: 12,
-                        color: selected ? Colors.white : textColor,
-                      ),
-                      selectedColor: primaryColor,
-                      backgroundColor: Colors.white,
-                      side: BorderSide(
-                        color: selected ? primaryColor : lightCyan,
-                      ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 18),
                 ],
-
-                // Field khusus Review Vendor
-                if (_category == ForumCategory.review) ...[
+                if (isCollab) ...[
+                  const SizedBox(height: 7),
+                  _sectionTitle(widget.vendorName == null ? 2 : 1, 'Lokasi kolaborasi'),
+                  const SizedBox(height: 9),
+                  TextFormField(
+                    controller: _cityController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: _decoration('Kota / lokasi'),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Kota wajib diisi'
+                        : null,
+                  ),
+                ],
+                if (isReview) ...[
+                  const SizedBox(height: 7),
+                  _sectionTitle(widget.vendorName == null ? 2 : 1, 'Vendor yang diulas'),
+                  const SizedBox(height: 9),
                   _buildVendorField(),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
                       const Text(
                         'Rating',
-                        style: TextStyle(fontSize: 14, color: textColor),
+                        style: TextStyle(fontSize: 11.5, color: textColor),
                       ),
                       const SizedBox(width: 8),
                       ...List.generate(5, (i) {
@@ -1526,7 +1793,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                               filled
                                   ? Icons.star_rounded
                                   : Icons.star_outline_rounded,
-                              size: 32,
+                              size: 23,
                               color: filled
                                   ? const Color(0xFFFFB300)
                                   : Colors.grey.shade400,
@@ -1536,25 +1803,15 @@ class _CreatePostPageState extends State<CreatePostPage> {
                       }),
                     ],
                   ),
-                  const SizedBox(height: 16),
                 ],
-
-                // Field khusus Kolaborasi
-                if (_category == ForumCategory.kolaborasi) ...[
-                  TextFormField(
-                    controller: _cityController,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: _decoration(
-                      'Kota / lokasi',
-                      hint: 'Contoh: Medan',
-                    ),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Kota wajib diisi'
-                        : null,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
+                const SizedBox(height: 14),
+                _sectionTitle(
+                  widget.vendorName == null
+                      ? (isReview || isCollab ? 3 : 2)
+                      : (isReview || isCollab ? 2 : 1),
+                  'Tulis diskusi',
+                ),
+                const SizedBox(height: 9),
                 TextFormField(
                   controller: _titleController,
                   textCapitalization: TextCapitalization.sentences,
@@ -1564,7 +1821,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                       ? 'Judul minimal 5 karakter'
                       : null,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 3),
                 TextFormField(
                   controller: _bodyController,
                   textCapitalization: TextCapitalization.sentences,
@@ -1572,13 +1829,44 @@ class _CreatePostPageState extends State<CreatePostPage> {
                   maxLines: 12,
                   decoration: _decoration(
                     'Isi diskusi',
-                    hint: 'Ceritakan pengalaman, review, atau ajakan kolaborasi...',
+                    hint: 'Isi diskusi',
                   ).copyWith(alignLabelWithHint: true),
                   validator: (v) => (v == null || v.trim().length < 15)
                       ? 'Isi minimal 15 karakter'
                       : null,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDDF5F6),
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.person_outline_rounded,
+                        size: 14,
+                        color: _tealDark,
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          'Akan diposting sebagai ${ForumStore.currentUser}',
+                          style: const TextStyle(
+                            fontSize: 9.5,
+                            color: _tealDark,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 13),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
@@ -1586,10 +1874,19 @@ class _CreatePostPageState extends State<CreatePostPage> {
                     style: FilledButton.styleFrom(
                       backgroundColor: primaryColor,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(22),
+                      ),
                     ),
-                    icon: Icon(widget.existingPost == null ? Icons.send_rounded : Icons.save_outlined, size: 18),
-                    label: Text(widget.existingPost == null ? 'Publikasikan' : 'Simpan Perubahan'),
+                    icon: Icon(
+                      isEditing ? Icons.save_outlined : Icons.send_rounded,
+                      size: 16,
+                    ),
+                    label: Text(
+                      isEditing ? 'Simpan Perubahan' : 'Publikasikan',
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
                   ),
                 ),
               ],

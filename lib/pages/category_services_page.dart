@@ -42,6 +42,12 @@ class _CategoryService {
   });
 }
 
+/// Daftar toko dari semua kategori, dipakai forum untuk review vendor.
+List<String> get categoryServiceProviders => [
+  for (final services in _categoryData.values)
+    for (final service in services) service.provider,
+];
+
 // Data contoh untuk prototype. Nantinya dapat diganti dengan data dari API/database.
 final Map<String, List<_CategoryService>> _categoryData = {
   'Web': [
@@ -253,6 +259,8 @@ class _CategoryServicesPageState extends State<CategoryServicesPage> {
                         Row(children: [const Icon(Icons.star_rounded, size: 15, color: Color(0xFFFFB300)), const SizedBox(width: 3), Text('${item.rating.toStringAsFixed(1)} (${item.reviews})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)), const SizedBox(width: 10), const Icon(Icons.shopping_bag_outlined, size: 13, color: Colors.black45), const SizedBox(width: 3), Text('${item.sold} terjual', style: const TextStyle(fontSize: 11, color: Colors.black54))]),
                         const SizedBox(height: 9),
                         Text(_price(item.price), style: const TextStyle(fontSize: 15, color: _primary, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 8),
+                        VendorReviewButton(vendorName: item.provider),
                       ])),
                       const SizedBox(width: 4),
                       const Icon(Icons.chevron_right_rounded, color: Colors.black38),
@@ -329,28 +337,7 @@ class _CategoryServiceDetailPage extends StatelessWidget {
                 style: TextStyle(color: Colors.black54, fontSize: 13, height: 1.5),
               ),
               const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const ForumPage(
-                          initialCategory: ForumCategory.review,
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.rate_review_outlined),
-                  label: const Text('Lihat Review Vendor'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _primary,
-                    side: const BorderSide(color: _primary),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                ),
-              ),
+              VendorReviewButton(vendorName: service.provider),
             ],
           ),
         ),

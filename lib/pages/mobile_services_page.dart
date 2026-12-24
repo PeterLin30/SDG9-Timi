@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/service_info.dart';
+import 'forum_page.dart' show VendorReviewButton;
 import 'order_page.dart';
 
 const Color mobilePrimary = Color(0xFF397E82);
@@ -388,6 +389,8 @@ class _MobileServicesPageState extends State<MobileServicesPage> {
                                 const SizedBox(height: 9),
                                 Text(_formatPrice(service.price),
                                     style: const TextStyle(fontSize: 15, color: mobilePrimary, fontWeight: FontWeight.w800)),
+                                const SizedBox(height: 8),
+                                VendorReviewButton(vendorName: service.provider),
                               ],
                             ),
                           ),
@@ -602,10 +605,7 @@ class MobileServiceDetailPage extends StatelessWidget {
           const SizedBox(height: 10),
           _DetailSection(
             title: 'Ulasan pembeli',
-            child: const Text(
-              'Bagian review akan ditambahkan pada tahap berikutnya.',
-              style: TextStyle(color: Colors.black54, fontSize: 13),
-            ),
+            child: VendorReviewButton(vendorName: service.provider),
           ),
         ],
       ),

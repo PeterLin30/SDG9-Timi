@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'forum_page.dart';
 import 'home_page.dart' show primaryColor, lightCyan, textColor;
+import 'news_page.dart' show NewsPage;
+import 'voucher_page.dart' show VoucherPage;
 
 /// Opsi menu utama. Tambahkan opsi baru di akhir list -> muncul di sebelah
 /// kanan Forum.
@@ -18,6 +20,18 @@ final List<_MainMenuOption> _menuOptions = [
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const ForumPage()),
+    );
+  }),
+  _MainMenuOption('Voucher', Icons.confirmation_number_outlined, (context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const VoucherPage()),
+    );
+  }),
+  _MainMenuOption('Berita', Icons.newspaper_rounded, (context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const NewsPage()),
     );
   }),
   // Contoh menambah opsi nanti:
@@ -56,7 +70,7 @@ void showMainMenu(BuildContext context) {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Menu',
+                    'Menu Utama',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
