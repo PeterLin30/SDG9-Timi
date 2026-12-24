@@ -54,6 +54,9 @@ class ForumPost {
   // Khusus kategori Kolaborasi
   String? city;
 
+  /// Diisi jika post dibuat dari diskusi sebuah event.
+  final String? eventName;
+
   bool isEdited;
   DateTime? editedAt;
   int likes;
@@ -71,6 +74,7 @@ class ForumPost {
     this.vendorName,
     this.rating,
     this.city,
+    this.eventName,
     this.isEdited = false,
     this.editedAt,
     this.likes = 0,
@@ -302,8 +306,12 @@ class ForumPage extends StatefulWidget {
   /// Menentukan kategori yang langsung dipilih saat forum dibuka.
   final ForumCategory? initialCategory;
 
+  /// Jika diisi, forum hanya menampilkan diskusi tentang event ini.
+  final String? eventName;
+
   const ForumPage({
     super.key,
+    this.eventName,
     this.vendorName,
     this.initialCategory,
   });
@@ -352,6 +360,9 @@ class _ForumPageState extends State<ForumPage> {
           (post.vendorName?.trim().toLowerCase() ==
               widget.vendorName!.trim().toLowerCase());
       final matchMine = !_showMine || post.isMine;
+      if (widget.eventName != null && post.eventName != widget.eventName) {
+        return false;
+      }
       return matchCategory && matchQuery && matchVendor && matchMine;
     }).toList();
   }
@@ -363,6 +374,7 @@ class _ForumPageState extends State<ForumPage> {
         builder: (_) => CreatePostPage(
           initialCategory: _selectedCategory,
           vendorName: widget.vendorName,
+          eventName: widget.eventName,
         ),
       ),
     );
@@ -381,11 +393,17 @@ class _ForumPageState extends State<ForumPage> {
     return Scaffold(
       backgroundColor: _pageBg,
       appBar: AppBar(
-        title: Text(widget.vendorName == null ? 'Forum Diskusi' : 'Diskusi Toko'),
+        title: Text(
+          widget.eventName != null
+              ? 'Diskusi Event'
+              : widget.vendorName == null
+                  ? 'Forum Diskusi'
+                  : 'Diskusi Toko',
+        ),
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
-        bottom: widget.vendorName == null
+        bottom: widget.vendorName == null && widget.eventName == null
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(42),
                 child: Row(
@@ -444,6 +462,20 @@ class _ForumPageState extends State<ForumPage> {
                     ),
                   ),
                 ),
+                if (widget.eventName != null) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      widget.eventName!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _tealDark,
+                      ),
+                    ),
+                  ),
+                ],
                 if (widget.vendorName != null) ...[
                   const SizedBox(height: 10),
                   Container(
@@ -1437,9 +1469,11 @@ class CreatePostPage extends StatefulWidget {
   /// Review Vendor dan nama vendor terkunci.
   final String? vendorName;
   final ForumPost? existingPost;
+  final String? eventName;
 
   const CreatePostPage({
     super.key,
+    this.eventName,
     this.initialCategory,
     this.vendorName,
     this.existingPost,
@@ -1531,6 +1565,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
           author: ForumStore.currentUser,
           createdAt: DateTime.now(),
           isMine: true,
+          eventName: widget.eventName,
           vendorName: vendor,
           rating: isReview ? _rating : null,
           city: isCollab ? _cityController.text.trim() : null,

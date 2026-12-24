@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'events_page.dart';
 import 'forum_page.dart';
 import 'home_page.dart' show primaryColor, lightCyan, textColor;
 import 'news_page.dart' show NewsPage;
@@ -34,8 +35,12 @@ final List<_MainMenuOption> _menuOptions = [
       MaterialPageRoute(builder: (_) => const NewsPage()),
     );
   }),
-  // Contoh menambah opsi nanti:
-  // _MainMenuOption('Event', Icons.event_rounded, (context) { ... }),
+  _MainMenuOption('Event', Icons.event_rounded, (context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const EventsPage()),
+    );
+  }),
 ];
 
 /// Dipanggil dari tombol tengah bottom navigation.
@@ -81,7 +86,7 @@ void showMainMenu(BuildContext context) {
                   // Wrap + alignment start -> item pertama selalu di kiri
                   Wrap(
                     alignment: WrapAlignment.start,
-                    spacing: 12,
+                    spacing: 8,
                     runSpacing: 12,
                     children: _menuOptions.map((option) {
                       return _MainMenuButton(
@@ -131,7 +136,7 @@ class _MainMenuButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: SizedBox(
-        width: 72,
+        width: 64,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
