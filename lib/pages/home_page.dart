@@ -11,6 +11,7 @@ import 'mobile_services_page.dart';
 import 'category_services_page.dart';
 import 'notification_page.dart';
 import '../services/order_service.dart';
+import 'custom_service_request_page.dart' show CustomServiceRequestPage;
 import 'main_menu.dart';
 
 const Color primaryColor = Color(0xFF5CC8CC);
@@ -235,6 +236,11 @@ class _HomePageState extends State<HomePage> {
             // ================= SERVICES =================
             _buildServices(),
 
+            const SizedBox(height: 16),
+
+            // ================= CUSTOM REQUEST =================
+            _buildCustomRequestCard(),
+
             const SizedBox(height: 22),
 
             // ================= PROMO =================
@@ -310,6 +316,88 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // =====================================================
+  // CUSTOM SERVICE REQUEST
+  // =====================================================
+
+  Widget _buildCustomRequestCard() {
+    return Material(
+      color: lightCyan,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const CustomServiceRequestPage()),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  LucideIcons.clipboardList,
+                  color: Color(0xFF397E82),
+                  size: 23,
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Butuh Layanan Khusus?',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                      ),
+                    ),
+
+                    SizedBox(height: 4),
+
+                    Text(
+                      'Ajukan kebutuhan jasa sesuai keinginanmu.',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF49696B)),
+                    ),
+
+                    SizedBox(height: 7),
+
+                    Text(
+                      'REQUEST SEKARANG',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF267E83),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 17,
+                color: Color(0xFF397E82),
+              ),
+            ],
+          ),
         ),
       ),
     );

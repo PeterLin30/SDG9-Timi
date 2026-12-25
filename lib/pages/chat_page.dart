@@ -60,8 +60,8 @@ class ChatItem {
     this.unread = 0,
     this.isPinned = false,
     this.isFavorite = false,
-  })  : messages = messages ?? [],
-        createdAt = createdAt ?? DateTime.now();
+  }) : messages = messages ?? [],
+       createdAt = createdAt ?? DateTime.now();
 
   DateTime get lastTime => messages.isEmpty ? createdAt : messages.last.time;
 
@@ -112,7 +112,11 @@ class ChatStore extends ChangeNotifier {
       Contact(id: 'c1', name: 'Budi - Web Developer', phone: '+6281234567801'),
       Contact(id: 'c2', name: 'Sari Design Studio', phone: '+6281234567802'),
       Contact(id: 'c3', name: 'CyberSafe ID', phone: '+6281234567803'),
-      Contact(id: 'c4', name: 'Rina Digital Marketing', phone: '+6281234567804'),
+      Contact(
+        id: 'c4',
+        name: 'Rina Digital Marketing',
+        phone: '+6281234567804',
+      ),
       Contact(id: 'c5', name: 'Admin MikroHub', phone: '+6281234567805'),
       Contact(id: 'c6', name: 'Toko Kopi Nusantara', phone: '+6281234567806'),
     ]);
@@ -124,8 +128,15 @@ class ChatStore extends ChangeNotifier {
         memberIds: ['c1'],
         unread: 2,
         messages: [
-          m('Halo, saya butuh website toko online', const Duration(hours: 3), me: true),
-          m('Siap kak, boleh share referensi desainnya?', const Duration(minutes: 40)),
+          m(
+            'Halo, saya butuh website toko online',
+            const Duration(hours: 3),
+            me: true,
+          ),
+          m(
+            'Siap kak, boleh share referensi desainnya?',
+            const Duration(minutes: 40),
+          ),
         ],
       ),
       ChatItem(
@@ -143,8 +154,10 @@ class ChatStore extends ChangeNotifier {
         name: 'CyberSafe ID',
         memberIds: ['c3'],
         messages: [
-          m('Audit keamanan selesai, laporan terlampir.',
-              const Duration(days: 1, hours: 2)),
+          m(
+            'Audit keamanan selesai, laporan terlampir.',
+            const Duration(days: 1, hours: 2),
+          ),
         ],
       ),
       ChatItem(
@@ -153,7 +166,10 @@ class ChatStore extends ChangeNotifier {
         memberIds: ['c4'],
         unread: 1,
         messages: [
-          m('Paket promo Instagram Ads masih tersedia kak', const Duration(days: 2)),
+          m(
+            'Paket promo Instagram Ads masih tersedia kak',
+            const Duration(days: 2),
+          ),
         ],
       ),
       ChatItem(
@@ -169,7 +185,11 @@ class ChatStore extends ChangeNotifier {
         name: 'Toko Kopi Nusantara',
         memberIds: ['c6'],
         messages: [
-          m('Kapan bisa mulai pembuatan aplikasinya?', const Duration(days: 7), me: true),
+          m(
+            'Kapan bisa mulai pembuatan aplikasinya?',
+            const Duration(days: 7),
+            me: true,
+          ),
         ],
       ),
       ChatItem(
@@ -179,10 +199,16 @@ class ChatStore extends ChangeNotifier {
         memberIds: ['c1', 'c2', 'c6'],
         unread: 3,
         messages: [
-          m('Desain halaman utama sudah siap', const Duration(hours: 1),
-              sender: 'Sari Design Studio'),
-          m('Oke, saya mulai coding besok', const Duration(minutes: 25),
-              sender: 'Budi - Web Developer'),
+          m(
+            'Desain halaman utama sudah siap',
+            const Duration(hours: 1),
+            sender: 'Sari Design Studio',
+          ),
+          m(
+            'Oke, saya mulai coding besok',
+            const Duration(minutes: 25),
+            sender: 'Budi - Web Developer',
+          ),
         ],
       ),
     ]);
@@ -356,7 +382,11 @@ class ChatStore extends ChangeNotifier {
   // ── Filter buatan sendiri ──
 
   CustomFilter addFilter(String name, Set<String> chatIds) {
-    final f = CustomFilter(id: _newId(), name: name.trim(), chatIds: {...chatIds});
+    final f = CustomFilter(
+      id: _newId(),
+      name: name.trim(),
+      chatIds: {...chatIds},
+    );
     _filters.add(f);
     notifyListeners();
     return f;
@@ -530,9 +560,9 @@ class _ChatPageState extends State<ChatPage> {
       _snack('Tambahkan minimal 2 teman dulu untuk membuat grup');
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => CreateGroupPage(store: _store)),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => CreateGroupPage(store: _store)));
   }
 
   Future<void> _openFilterEditor([CustomFilter? existing]) async {
@@ -555,7 +585,9 @@ class _ChatPageState extends State<ChatPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus filter?'),
-        content: Text('Filter "${f.name}" akan dihapus. Chat di dalamnya tidak ikut terhapus.'),
+        content: Text(
+          'Filter "${f.name}" akan dihapus. Chat di dalamnya tidak ikut terhapus.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -636,10 +668,14 @@ class _ChatPageState extends State<ChatPage> {
             ),
             ListTile(
               leading: Icon(
-                chat.isFavorite ? Icons.star_border_rounded : Icons.star_rounded,
+                chat.isFavorite
+                    ? Icons.star_border_rounded
+                    : Icons.star_rounded,
                 color: _primary,
               ),
-              title: Text(chat.isFavorite ? 'Hapus dari favorit' : 'Tambah ke favorit'),
+              title: Text(
+                chat.isFavorite ? 'Hapus dari favorit' : 'Tambah ke favorit',
+              ),
               onTap: () {
                 Navigator.pop(ctx);
                 _store.toggleFavorite(chat.id);
@@ -647,7 +683,10 @@ class _ChatPageState extends State<ChatPage> {
             ),
             if (chat.unread > 0)
               ListTile(
-                leading: const Icon(Icons.mark_chat_read_outlined, color: _primary),
+                leading: const Icon(
+                  Icons.mark_chat_read_outlined,
+                  color: _primary,
+                ),
                 title: const Text('Tandai sudah dibaca'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -662,13 +701,13 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Widget _sheetHandle() => Container(
-        width: 40,
-        height: 4,
-        decoration: BoxDecoration(
-          color: Colors.grey.shade300,
-          borderRadius: BorderRadius.circular(2),
-        ),
-      );
+    width: 40,
+    height: 4,
+    decoration: BoxDecoration(
+      color: Colors.grey.shade300,
+      borderRadius: BorderRadius.circular(2),
+    ),
+  );
 
   // ── Build ──
 
@@ -705,27 +744,33 @@ class _ChatPageState extends State<ChatPage> {
             itemBuilder: (_) => const [
               PopupMenuItem(
                 value: 'group',
-                child: Row(children: [
-                  Icon(Icons.group_add_outlined, color: _primary),
-                  SizedBox(width: 12),
-                  Text('Grup baru'),
-                ]),
+                child: Row(
+                  children: [
+                    Icon(Icons.group_add_outlined, color: _primary),
+                    SizedBox(width: 12),
+                    Text('Grup baru'),
+                  ],
+                ),
               ),
               PopupMenuItem(
                 value: 'friend',
-                child: Row(children: [
-                  Icon(Icons.person_add_alt_1_outlined, color: _primary),
-                  SizedBox(width: 12),
-                  Text('Tambah teman'),
-                ]),
+                child: Row(
+                  children: [
+                    Icon(Icons.person_add_alt_1_outlined, color: _primary),
+                    SizedBox(width: 12),
+                    Text('Tambah teman'),
+                  ],
+                ),
               ),
               PopupMenuItem(
                 value: 'favorite',
-                child: Row(children: [
-                  Icon(Icons.star_border_rounded, color: _primary),
-                  SizedBox(width: 12),
-                  Text('Tambah favorit'),
-                ]),
+                child: Row(
+                  children: [
+                    Icon(Icons.star_border_rounded, color: _primary),
+                    SizedBox(width: 12),
+                    Text('Tambah favorit'),
+                  ],
+                ),
               ),
             ],
           ),
@@ -746,7 +791,7 @@ class _ChatPageState extends State<ChatPage> {
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   itemCount: chats.length,
-                  separatorBuilder: (_, __) =>
+                  separatorBuilder: (_, _) =>
                       const Divider(height: 1, indent: 76, endIndent: 16),
                   itemBuilder: (_, i) => _buildTile(chats[i]),
                 );
@@ -802,10 +847,14 @@ class _ChatPageState extends State<ChatPage> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             children: [
               _filterChip('all', 'Semua'),
-              _filterChip('unread', unread > 0 ? 'Belum dibaca $unread' : 'Belum dibaca'),
+              _filterChip(
+                'unread',
+                unread > 0 ? 'Belum dibaca $unread' : 'Belum dibaca',
+              ),
               _filterChip('favorite', 'Favorit'),
               _filterChip('group', 'Grup'),
-              for (final f in _store.filters) _filterChip(f.id, f.name, custom: f),
+              for (final f in _store.filters)
+                _filterChip(f.id, f.name, custom: f),
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: ActionChip(
@@ -917,7 +966,9 @@ class _ChatPageState extends State<ChatPage> {
                     style: TextStyle(
                       fontSize: 13,
                       color: hasUnread ? _text : Colors.grey,
-                      fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
+                      fontWeight: hasUnread
+                          ? FontWeight.w600
+                          : FontWeight.normal,
                     ),
                   ),
                 ],
@@ -1185,7 +1236,9 @@ class _PickerBodyState extends State<_PickerBody> {
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(
-                      widget.items.isEmpty ? widget.emptyText : 'Tidak ditemukan',
+                      widget.items.isEmpty
+                          ? widget.emptyText
+                          : 'Tidak ditemukan',
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.grey),
                     ),
@@ -1212,7 +1265,10 @@ class _PickerBodyState extends State<_PickerBody> {
                       ),
                       subtitle: item.subtitle == null
                           ? null
-                          : Text(item.subtitle!, style: const TextStyle(fontSize: 12)),
+                          : Text(
+                              item.subtitle!,
+                              style: const TextStyle(fontSize: 12),
+                            ),
                       trailing: Checkbox(
                         value: checked,
                         activeColor: _primary,
@@ -1248,7 +1304,8 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
     super.dispose();
   }
 
-  bool get _canCreate => _nameCtrl.text.trim().isNotEmpty && _selected.length >= 2;
+  bool get _canCreate =>
+      _nameCtrl.text.trim().isNotEmpty && _selected.length >= 2;
 
   void _toggle(String id) {
     setState(() {
@@ -1275,8 +1332,8 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
     final hint = _nameCtrl.text.trim().isEmpty
         ? 'Isi nama grup'
         : _selected.length < 2
-            ? 'Pilih minimal 2 anggota'
-            : null;
+        ? 'Pilih minimal 2 anggota'
+        : null;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -1284,8 +1341,10 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Grup Baru',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            const Text(
+              'Grup Baru',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
             Text(
               '${_selected.length} dari ${contacts.length} dipilih',
               style: const TextStyle(fontSize: 12, color: Colors.grey),
@@ -1363,7 +1422,10 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
                         hint,
-                        style: const TextStyle(fontSize: 12, color: Colors.grey),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
                       ),
                     ),
                   SizedBox(
@@ -1436,12 +1498,14 @@ class _FilterEditorPageState extends State<FilterEditorPage> {
   @override
   Widget build(BuildContext context) {
     final items = widget.store.sorted
-        .map((c) => _PickItem(
-              id: c.id,
-              title: c.name,
-              subtitle: c.isGroup ? 'Grup · ${c.memberIds.length} anggota' : null,
-              isGroup: c.isGroup,
-            ))
+        .map(
+          (c) => _PickItem(
+            id: c.id,
+            title: c.name,
+            subtitle: c.isGroup ? 'Grup · ${c.memberIds.length} anggota' : null,
+            isGroup: c.isGroup,
+          ),
+        )
         .toList();
 
     return Scaffold(
@@ -1550,12 +1614,14 @@ class _FavoritePickerPageState extends State<FavoritePickerPage> {
   @override
   Widget build(BuildContext context) {
     final items = widget.store.sorted
-        .map((c) => _PickItem(
-              id: c.id,
-              title: c.name,
-              subtitle: c.isGroup ? 'Grup · ${c.memberIds.length} anggota' : null,
-              isGroup: c.isGroup,
-            ))
+        .map(
+          (c) => _PickItem(
+            id: c.id,
+            title: c.name,
+            subtitle: c.isGroup ? 'Grup · ${c.memberIds.length} anggota' : null,
+            isGroup: c.isGroup,
+          ),
+        )
         .toList();
 
     return Scaffold(
@@ -1564,8 +1630,10 @@ class _FavoritePickerPageState extends State<FavoritePickerPage> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Pilih Favorit',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            const Text(
+              'Pilih Favorit',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
             Text(
               '${_selected.length} dipilih',
               style: const TextStyle(fontSize: 12, color: Colors.grey),
@@ -1616,11 +1684,11 @@ class GroupInfoPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chat = store.byId(chatId);
-    final members = chat.memberIds
-        .map(store.contactById)
-        .whereType<Contact>()
-        .toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final members =
+        chat.memberIds.map(store.contactById).whereType<Contact>().toList()
+          ..sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          );
     final total = members.length + 1; // + kamu
 
     return Scaffold(
@@ -1634,7 +1702,9 @@ class GroupInfoPage extends StatelessWidget {
       body: ListView(
         children: [
           const SizedBox(height: 16),
-          Center(child: _ChatAvatar(name: chat.name, isGroup: true, radius: 44)),
+          Center(
+            child: _ChatAvatar(name: chat.name, isGroup: true, radius: 44),
+          ),
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -1732,38 +1802,41 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         title: InkWell(
           onTap: chat.isGroup
               ? () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => GroupInfoPage(
-                        store: widget.store,
-                        chatId: widget.chatId,
-                      ),
+                  MaterialPageRoute(
+                    builder: (_) => GroupInfoPage(
+                      store: widget.store,
+                      chatId: widget.chatId,
                     ),
-                  )
+                  ),
+                )
               : null,
           child: Row(
-          children: [
-            _ChatAvatar(name: chat.name, isGroup: chat.isGroup, radius: 18),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    chat.name,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
-                  Text(
-                    widget.store.subtitleFor(chat),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                ],
+            children: [
+              _ChatAvatar(name: chat.name, isGroup: chat.isGroup, radius: 18),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      chat.name,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      widget.store.subtitleFor(chat),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
       body: Column(
@@ -1791,10 +1864,8 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                   reverse: true,
                   padding: const EdgeInsets.all(16),
                   itemCount: msgs.length,
-                  itemBuilder: (_, i) => _Bubble(
-                    message: msgs[i],
-                    showSender: chat.isGroup,
-                  ),
+                  itemBuilder: (_, i) =>
+                      _Bubble(message: msgs[i], showSender: chat.isGroup),
                 );
               },
             ),
@@ -1823,8 +1894,10 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                   hintText: 'Tulis pesan...',
                   filled: true,
                   fillColor: Colors.grey.shade100,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(22),
                     borderSide: BorderSide.none,
@@ -1836,7 +1909,11 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
             CircleAvatar(
               backgroundColor: _primary,
               child: IconButton(
-                icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+                icon: const Icon(
+                  Icons.send_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
                 onPressed: _send,
               ),
             ),

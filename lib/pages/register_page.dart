@@ -93,8 +93,9 @@ class _RegisterPageState extends State<RegisterPage> {
     if (!formValid) return;
 
     if (!_agree) {
-      NotificationService.instance
-          .showError('Setujui syarat & ketentuan terlebih dahulu');
+      NotificationService.instance.showError(
+        'Setujui syarat & ketentuan terlebih dahulu',
+      );
       return;
     }
 
@@ -117,8 +118,9 @@ class _RegisterPageState extends State<RegisterPage> {
     }
 
     final email = _emailController.text.trim();
-    NotificationService.instance
-        .showSuccess('Pendaftaran berhasil. Silakan masuk.');
+    NotificationService.instance.showSuccess(
+      'Pendaftaran berhasil. Silakan masuk.',
+    );
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => LoginPage(initialEmail: email)),
     );
@@ -126,12 +128,12 @@ class _RegisterPageState extends State<RegisterPage> {
 
   // Syarat kata sandi: (label, terpenuhi?)
   List<(String, bool)> _passwordRules(String p) => [
-        ('Minimal 8 karakter', p.length >= 8),
-        ('Huruf besar (A-Z)', RegExp(r'[A-Z]').hasMatch(p)),
-        ('Huruf kecil (a-z)', RegExp(r'[a-z]').hasMatch(p)),
-        ('Angka (0-9)', RegExp(r'[0-9]').hasMatch(p)),
-        ('Simbol (!@#\$%...)', RegExp(r'[^A-Za-z0-9]').hasMatch(p)),
-      ];
+    ('Minimal 8 karakter', p.length >= 8),
+    ('Huruf besar (A-Z)', RegExp(r'[A-Z]').hasMatch(p)),
+    ('Huruf kecil (a-z)', RegExp(r'[a-z]').hasMatch(p)),
+    ('Angka (0-9)', RegExp(r'[0-9]').hasMatch(p)),
+    ('Simbol (!@#\$%...)', RegExp(r'[^A-Za-z0-9]').hasMatch(p)),
+  ];
 
   Widget _buildStrengthIndicator() {
     final rules = _passwordRules(_passwordController.text);
@@ -271,32 +273,32 @@ class _RegisterPageState extends State<RegisterPage> {
                       textInputAction: TextInputAction.next,
                       autovalidateMode: AutovalidateMode.onUserInteraction,
                       onChanged: (_) => setState(() {}),
-                      inputFormatters: [
-                        LengthLimitingTextInputFormatter(16),
-                      ],
-                      decoration: authInputDecoration(
-                        label: 'Nomor telepon',
-                        icon: Icons.phone_outlined,
-                        suffix: _phoneController.text.trim().isEmpty
-                            ? null
-                            : (_phoneError(_phoneController.text) == null
-                                ? const Icon(
-                                    Icons.check_circle_rounded,
-                                    color: Color(0xFF2E9E5B),
-                                  )
-                                : const Icon(
-                                    Icons.error_rounded,
-                                    color: Color(0xFFE5484D),
-                                  )),
-                      ).copyWith(
-                        helperText: 'Contoh: 081234567890 atau +6281234567890',
-                        errorMaxLines: 2,
-                        errorStyle: const TextStyle(
-                          color: Color(0xFFE5484D),
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      inputFormatters: [LengthLimitingTextInputFormatter(16)],
+                      decoration:
+                          authInputDecoration(
+                            label: 'Nomor telepon',
+                            icon: Icons.phone_outlined,
+                            suffix: _phoneController.text.trim().isEmpty
+                                ? null
+                                : (_phoneError(_phoneController.text) == null
+                                      ? const Icon(
+                                          Icons.check_circle_rounded,
+                                          color: Color(0xFF2E9E5B),
+                                        )
+                                      : const Icon(
+                                          Icons.error_rounded,
+                                          color: Color(0xFFE5484D),
+                                        )),
+                          ).copyWith(
+                            helperText:
+                                'Contoh: 081234567890 atau +6281234567890',
+                            errorMaxLines: 2,
+                            errorStyle: const TextStyle(
+                              color: Color(0xFFE5484D),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                       validator: _phoneError,
                     ),
                     const SizedBox(height: 16),
@@ -323,14 +325,16 @@ class _RegisterPageState extends State<RegisterPage> {
 
                     // Daftar sebagai
                     DropdownButtonFormField<String>(
-                      value: _role,
+                      initialValue: _role,
                       isExpanded: true,
                       decoration: authInputDecoration(
                         label: 'Daftar sebagai',
                         icon: Icons.badge_outlined,
                       ),
                       items: _roles
-                          .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                          .map(
+                            (r) => DropdownMenuItem(value: r, child: Text(r)),
+                          )
                           .toList(),
                       onChanged: (v) => setState(() => _role = v),
                       validator: (v) => v == null ? 'Pilih salah satu' : null,
@@ -365,8 +369,9 @@ class _RegisterPageState extends State<RegisterPage> {
                         if (value.length < 6) {
                           return 'Kata sandi minimal 6 karakter';
                         }
-                        final met =
-                            _passwordRules(value).where((r) => r.$2).length;
+                        final met = _passwordRules(value)
+                            .where((r) => r.$2)
+                            .length;
                         if (met <= 2) {
                           return 'Kata sandi terlalu lemah';
                         }
@@ -533,12 +538,12 @@ class _RegisterPageState extends State<RegisterPage> {
                           style: TextStyle(fontSize: 13),
                         ),
                         TextButton(
-                          onPressed: () =>
-                              Navigator.of(context).pushReplacement(
-                            MaterialPageRoute(
-                              builder: (_) => const LoginPage(),
-                            ),
-                          ),
+                          onPressed: () => Navigator.of(context)
+                              .pushReplacement(
+                                MaterialPageRoute(
+                                  builder: (_) => const LoginPage(),
+                                ),
+                              ),
                           child: const Text(
                             'Masuk',
                             style: TextStyle(

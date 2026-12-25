@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../services/notification_service.dart';
@@ -31,10 +30,7 @@ class _ProfilePageState extends State<ProfilePage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text(
-                'Tutup',
-                style: TextStyle(color: primaryColor),
-              ),
+              child: const Text('Tutup', style: TextStyle(color: primaryColor)),
             ),
           ],
         );
@@ -58,10 +54,7 @@ class _ProfilePageState extends State<ProfilePage> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            Color(0xFF55C5C9),
-            Color(0xFF91DDDF),
-          ],
+          colors: [Color(0xFF55C5C9), Color(0xFF91DDDF)],
         ),
         borderRadius: BorderRadius.circular(20),
       ),
@@ -78,11 +71,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   color: Colors.white,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.person,
-                  color: primaryColor,
-                  size: 43,
-                ),
+                child: const Icon(Icons.person, color: primaryColor, size: 43),
               ),
 
               const SizedBox(width: 14),
@@ -104,10 +93,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     SizedBox(height: 4),
                     Text(
                       'dummy@gmail.com',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                     SizedBox(height: 7),
                     Text(
@@ -131,11 +117,7 @@ class _ProfilePageState extends State<ProfilePage> {
             child: IconButton(
               onPressed: editProfile,
               tooltip: 'Edit Profil',
-              icon: const Icon(
-                Icons.edit,
-                color: Colors.white,
-                size: 21,
-              ),
+              icon: const Icon(Icons.edit, color: Colors.white, size: 21),
             ),
           ),
         ],
@@ -146,11 +128,7 @@ class _ProfilePageState extends State<ProfilePage> {
   // Judul kategori menu
   Widget sectionTitle(String title) {
     return Padding(
-      padding: const EdgeInsets.only(
-        left: 4,
-        bottom: 10,
-        top: 20,
-      ),
+      padding: const EdgeInsets.only(left: 4, bottom: 10, top: 20),
       child: Text(
         title,
         style: const TextStyle(
@@ -176,58 +154,41 @@ class _ProfilePageState extends State<ProfilePage> {
         Material(
           color: Colors.white,
           child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-            ),
-          leading: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: lightColor,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              icon,
-              color: primaryColor,
-              size: 21,
-            ),
-          ),
-          title: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 14,
-              color: textColor,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          subtitle: subtitle != null
-              ? Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Colors.grey,
-                  ),
-                )
-              : null,
-          trailing: trailing ??
-              const Icon(
-                Icons.chevron_right,
-                color: Color(0xFF777777),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: lightColor,
+                borderRadius: BorderRadius.circular(12),
               ),
+              child: Icon(icon, color: primaryColor, size: 21),
+            ),
+            title: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 14,
+                color: textColor,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            subtitle: subtitle != null
+                ? Text(
+                    subtitle,
+                    style: const TextStyle(fontSize: 11, color: Colors.grey),
+                  )
+                : null,
+            trailing:
+                trailing ??
+                const Icon(Icons.chevron_right, color: Color(0xFF777777)),
             onTap: onTap,
           ),
         ),
 
         if (showDivider)
           const Padding(
-            padding: EdgeInsets.only(
-              left: 68,
-              right: 14,
-            ),
-            child: Divider(
-              height: 1,
-              color: Color(0xFFE0E0E0),
-            ),
+            padding: EdgeInsets.only(left: 68, right: 14),
+            child: Divider(height: 1, color: Color(0xFFE0E0E0)),
           ),
       ],
     );
@@ -239,20 +200,16 @@ class _ProfilePageState extends State<ProfilePage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: const Color(0xFFEEEEEE),
-        ),
+        border: Border.all(color: const Color(0xFFEEEEEE)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
         ],
       ),
-      child: Column(
-        children: children,
-      ),
+      child: Column(children: children),
     );
   }
 
@@ -379,9 +336,7 @@ class _ProfilePageState extends State<ProfilePage> {
             builder: (context) => AlertDialog(
               backgroundColor: Colors.white,
               title: const Text('Keluar'),
-              content: const Text(
-                'Apakah Anda yakin ingin keluar dari akun?',
-              ),
+              content: const Text('Apakah Anda yakin ingin keluar dari akun?'),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
@@ -398,38 +353,27 @@ class _ProfilePageState extends State<ProfilePage> {
 
                     // Kembali ke halaman awal & hapus semua halaman sebelumnya
                     Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(
-                        builder: (_) => const WelcomePage(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const WelcomePage()),
                       (route) => false,
                     );
                   },
                   child: const Text(
                     'Keluar',
-                    style: TextStyle(
-                      color: Colors.red,
-                    ),
+                    style: TextStyle(color: Colors.red),
                   ),
                 ),
               ],
             ),
           );
         },
-        icon: const Icon(
-          Icons.logout,
-          size: 18,
-        ),
+        icon: const Icon(Icons.logout, size: 18),
         label: const Text(
           'Keluar',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
         style: OutlinedButton.styleFrom(
           foregroundColor: Colors.redAccent,
-          side: const BorderSide(
-            color: Colors.redAccent,
-          ),
+          side: const BorderSide(color: Colors.redAccent),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -448,12 +392,7 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             // Konten utama halaman profil
             SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                18,
-                12,
-                18,
-                25,
-              ),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 25),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -489,10 +428,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   const Center(
                     child: Text(
                       'MikroHub v1.0.0',
-                      style: TextStyle(
-                        color: Colors.grey,
-                        fontSize: 11,
-                      ),
+                      style: TextStyle(color: Colors.grey, fontSize: 11),
                     ),
                   ),
                 ],

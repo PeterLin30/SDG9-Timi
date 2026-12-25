@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../services/order_service.dart';
@@ -15,8 +14,7 @@ class ActivityPage extends StatefulWidget {
 }
 
 class _ActivityPageState extends State<ActivityPage> {
-  final TextEditingController searchController =
-      TextEditingController();
+  final TextEditingController searchController = TextEditingController();
 
   String selectedStatus = 'Semua';
   String selectedCategory = 'Semua Kategori';
@@ -108,7 +106,8 @@ class _ActivityPageState extends State<ActivityPage> {
     return Activity(
       title: order.serviceName,
       business: order.provider,
-      description: 'No. ${order.id}\n'
+      description:
+          'No. ${order.id}\n'
           '${formatRupiah(order.price)}'
           '${order.paymentMethod.isEmpty ? '' : ' via ${order.paymentMethod}'}\n'
           '${order.requirements}',
@@ -131,8 +130,8 @@ class _ActivityPageState extends State<ActivityPage> {
           activity.business.toLowerCase().contains(search) ||
           (activity.orderId?.toLowerCase().contains(search) ?? false);
 
-      final matchesStatus = selectedStatus == 'Semua' ||
-          activity.status == selectedStatus;
+      final matchesStatus =
+          selectedStatus == 'Semua' || activity.status == selectedStatus;
 
       final matchesCategory =
           selectedCategory == 'Semua Kategori' ||
@@ -184,9 +183,7 @@ class _ActivityPageState extends State<ActivityPage> {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) {
         return StatefulBuilder(
@@ -236,7 +233,7 @@ class _ActivityPageState extends State<ActivityPage> {
                     const SizedBox(height: 10),
 
                     DropdownButtonFormField<String>(
-                      value: tempSort,
+                      initialValue: tempSort,
                       isExpanded: true,
                       decoration: InputDecoration(
                         border: OutlineInputBorder(
@@ -247,16 +244,14 @@ class _ActivityPageState extends State<ActivityPage> {
                           vertical: 12,
                         ),
                       ),
-                      items: [
-                        'Terbaru',
-                        'Terlama',
-                        'Tenggat Waktu Terdekat',
-                      ].map((item) {
-                        return DropdownMenuItem(
-                          value: item,
-                          child: Text(item),
-                        );
-                      }).toList(),
+                      items: ['Terbaru', 'Terlama', 'Tenggat Waktu Terdekat']
+                          .map((item) {
+                            return DropdownMenuItem(
+                              value: item,
+                              child: Text(item),
+                            );
+                          })
+                          .toList(),
                       onChanged: (value) {
                         if (value != null) {
                           setModalState(() {
@@ -280,7 +275,7 @@ class _ActivityPageState extends State<ActivityPage> {
                     const SizedBox(height: 10),
 
                     DropdownButtonFormField<String>(
-                      value: tempCategory,
+                      initialValue: tempCategory,
                       isExpanded: true,
                       decoration: InputDecoration(
                         border: OutlineInputBorder(
@@ -292,10 +287,7 @@ class _ActivityPageState extends State<ActivityPage> {
                         ),
                       ),
                       items: categories.map((item) {
-                        return DropdownMenuItem(
-                          value: item,
-                          child: Text(item),
-                        );
+                        return DropdownMenuItem(value: item, child: Text(item));
                       }).toList(),
                       onChanged: (value) {
                         if (value != null) {
@@ -320,13 +312,9 @@ class _ActivityPageState extends State<ActivityPage> {
                               });
                             },
                             style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 14,
-                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
                               foregroundColor: primaryColor,
-                              side: const BorderSide(
-                                color: primaryColor,
-                              ),
+                              side: const BorderSide(color: primaryColor),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -350,9 +338,7 @@ class _ActivityPageState extends State<ActivityPage> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: primaryColor,
                               foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 14,
-                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
                               elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
@@ -407,10 +393,7 @@ class _ActivityPageState extends State<ActivityPage> {
                   SizedBox(height: 5),
                   Text(
                     'Pantau perkembangan layanan Anda',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey,
-                    ),
+                    style: TextStyle(fontSize: 13, color: Colors.grey),
                   ),
                 ],
               ),
@@ -459,10 +442,7 @@ class _ActivityPageState extends State<ActivityPage> {
                     ),
                     child: IconButton(
                       onPressed: showFilterSheet,
-                      icon: const Icon(
-                        Icons.tune,
-                        color: primaryColor,
-                      ),
+                      icon: const Icon(Icons.tune, color: primaryColor),
                       tooltip: 'Filter aktivitas',
                     ),
                   ),
@@ -479,8 +459,7 @@ class _ActivityPageState extends State<ActivityPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 scrollDirection: Axis.horizontal,
                 itemCount: statuses.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(width: 8),
+                separatorBuilder: (context, index) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
                   final status = statuses[index];
                   final isSelected = selectedStatus == status;
@@ -502,9 +481,7 @@ class _ActivityPageState extends State<ActivityPage> {
                     ),
                     side: BorderSide.none,
                     showCheckmark: false,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                     ),
@@ -531,10 +508,7 @@ class _ActivityPageState extends State<ActivityPage> {
                   ),
                   Text(
                     '${displayedActivities.length} aktivitas',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey,
-                    ),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 ],
               ),
@@ -557,10 +531,7 @@ class _ActivityPageState extends State<ActivityPage> {
                           SizedBox(height: 12),
                           Text(
                             'Aktivitas tidak ditemukan',
-                            style: TextStyle(
-                              color: Colors.grey,
-                              fontSize: 14,
-                            ),
+                            style: TextStyle(color: Colors.grey, fontSize: 14),
                           ),
                         ],
                       ),
@@ -592,9 +563,7 @@ class _ActivityPageState extends State<ActivityPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFFEEEEEE),
-        ),
+        border: Border.all(color: const Color(0xFFEEEEEE)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -616,11 +585,7 @@ class _ActivityPageState extends State<ActivityPage> {
                   color: primaryColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  activity.icon,
-                  color: primaryColor,
-                  size: 23,
-                ),
+                child: Icon(activity.icon, color: primaryColor, size: 23),
               ),
 
               const SizedBox(width: 12),
@@ -640,20 +605,14 @@ class _ActivityPageState extends State<ActivityPage> {
                     const SizedBox(height: 4),
                     Text(
                       activity.business,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey,
-                      ),
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
                     ),
                   ],
                 ),
               ),
 
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 5,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
@@ -689,18 +648,11 @@ class _ActivityPageState extends State<ActivityPage> {
 
           Row(
             children: [
-              const Icon(
-                Icons.category_outlined,
-                size: 15,
-                color: Colors.grey,
-              ),
+              const Icon(Icons.category_outlined, size: 15, color: Colors.grey),
               const SizedBox(width: 5),
               Text(
                 activity.category,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: Colors.grey,
-                ),
+                style: const TextStyle(fontSize: 11, color: Colors.grey),
               ),
 
               const Spacer(),
@@ -713,10 +665,7 @@ class _ActivityPageState extends State<ActivityPage> {
               const SizedBox(width: 5),
               Text(
                 'Tenggat: ${formatDate(activity.deadline)}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: Colors.grey,
-                ),
+                style: const TextStyle(fontSize: 11, color: Colors.grey),
               ),
             ],
           ),
