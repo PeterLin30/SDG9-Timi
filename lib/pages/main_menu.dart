@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'events_page.dart';
 import 'forum_page.dart';
+import 'hpp_calculator_page.dart';
 import 'home_page.dart' show primaryColor, lightCyan, textColor;
 import 'news_page.dart' show NewsPage;
 import 'voucher_page.dart' show VoucherPage;
@@ -39,6 +40,12 @@ final List<_MainMenuOption> _menuOptions = [
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const EventsPage()),
+    );
+  }),
+  _MainMenuOption('Hitung HPP', Icons.calculate_outlined, (context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const HppCalculatorPage()),
     );
   }),
 ];
